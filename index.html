@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growth OS demo</title>
+<meta name="claude:search" content="A clickable SaaS dashboard prototype for Growth OS, a done-for-you content and lead-generation service an agency runs for 12 busy founders. A guided tour follows a new client, Ledgerline, from an onboarding call (six questions, profile links, uploaded files) to a generated campaign brief, a weekly plan approved in a WhatsApp-style chat, AI drafts checked automatically before human review, sensitive posts routed to the founder, posts with tracked form links, and leads scored against the client's ideal customer. Every client in the switcher has its own dashboard, funnel, review queue, leads and reports. It looks like a modern B2B analytics app with a sidebar, KPI cards, a funnel and a phone panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shipped B2B SaaS product a client would trust on first look
+   IDEA the desk an agency runs 12 clients from, with the founder's WhatsApp beside it
+   PICTURE portfolio and client dashboards: KPI row, funnel, attention list; the phone shows approvals live
+   COLOUR white panels on cool grey, ink #0f172a, one blue #1f4fd8; WhatsApp greens only inside the phone
+   TYPE Inter 700 headings + Inter
+   LAYOUT laptop: sidebar | main | phone rail; under 1180px phone below; under 900px logo bar + three-dot menu */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0b1220);--panel:light-dark(#ffffff,#121b2d);--ink:light-dark(#0f172a,#e5eaf3);--mute:light-dark(#64748b,#94a3b8);--line:light-dark(#e3e8ef,#22304a);--soft:light-dark(#f8fafc,#0f1829);--acc:light-dark(#1f4fd8,#6d8dff);--accS:light-dark(#e8eeff,#1a2650);--ok:light-dark(#15803d,#4ade80);--okS:light-dark(#e8f7ee,#12301f);--bad:light-dark(#b45309,#fbbf24);--badS:light-dark(#fff4e0,#33260c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:38px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:2px}
+.b{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.b.blue{background:var(--accS);border-color:transparent;color:var(--acc)}.b.ok{background:var(--okS);border-color:transparent;color:var(--ok)}.b.warn{background:var(--badS);border-color:transparent;color:var(--bad)}
+.mute{color:var(--mute)}.sm{font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h2{font-size:16px;margin-bottom:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+footer.docs{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;margin:28px clamp(16px,2.5vw,28px) 24px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}footer.docs nav{display:flex;flex-wrap:wrap;gap:6px 18px}footer.docs a{color:var(--acc);font-weight:600;text-decoration:none}footer.docs a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;white-space:nowrap}
+.side .logo{padding:4px 10px 16px}
+.logo i{width:28px;height:28px;border-radius:8px;background:var(--acc);display:grid;place-items:center;flex:none}
+.side a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:500;font-size:14px}
+.side a svg{width:18px;height:18px;flex:none}
+.side a:hover{background:var(--soft);color:var(--ink)}
+.side a.on{background:var(--accS);color:var(--acc);font-weight:600}
+.side a .cnt{margin-left:auto;font-size:12px;background:var(--acc);color:#fff;border-radius:99px;padding:0 7px}
+.side a .cnt:empty{display:none}
+.side .grp{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);padding:14px 10px 4px;font-weight:600}
+.side .me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:10px;border-top:1px solid var(--line)}
+.av{width:32px;height:32px;border-radius:50%;background:var(--accS);color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.av.s{width:22px;height:22px;font-size:10px}
+.mbar{display:none}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px clamp(16px,2.5vw,28px);background:var(--panel);border-bottom:1px solid var(--line)}
+.crumb{font-size:14px;color:var(--mute)}.crumb b{color:var(--ink)}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tools select{min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 10px;font-weight:600;max-width:100%}
+.sw{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;cursor:pointer}
+.sw input{appearance:none;width:38px;height:22px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;flex:none}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--bad)}.sw input:checked::after{left:19px}
+.pausebar{display:none;background:var(--badS);color:var(--bad);font-weight:600;font-size:14px;padding:10px clamp(16px,2.5vw,28px)}
+body.paused .pausebar{display:block}
+#tourShow{display:none}body.notour #tourShow{display:inline-flex;align-items:center}
+@media(max-width:900px){
+.app{grid-template-columns:minmax(0,1fr)}
+.mbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.mbar button{min-height:40px;width:40px;padding:0;display:grid;place-items:center}
+.side{display:none;position:fixed;top:64px;right:12px;width:min(260px,calc(100vw - 24px));height:auto;max-height:calc(100vh - 76px);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);z-index:30;padding:10px}
+body.menu .side{display:flex}
+.side .logo,.side .me{display:none}
+}
+</style>
+<div class="mbar"><div class="logo"><i><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 12 C5 3, 9 13, 14 4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></i>Growth OS</div><button id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="4" r="1.8" fill="currentColor"/><circle cx="10" cy="10" r="1.8" fill="currentColor"/><circle cx="10" cy="16" r="1.8" fill="currentColor"/></svg></button></div>
+<div class="app">
+<nav class="side" id="nav" aria-label="Main">
+  <div class="logo"><i><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 12 C5 3, 9 13, 14 4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></i>Growth OS</div>
+  <a href="#clients"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="3"/><circle cx="14" cy="8" r="2.4"/><path d="M2 17c.6-3 2.6-4.5 5-4.5s4.4 1.5 5 4.5M12 13c2.6-.4 4.6.9 5.2 3.6"/></svg>All clients</a>
+  <div class="grp"><span class="av s" id="grpAv">LL</span><span id="grp">Ledgerline</span></div>
+  <a href="#dashboard"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>Dashboard</a>
+  <a href="#onboarding"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3v10M6 7l4-4 4 4M4 14v2.5h12V14"/></svg>Onboarding</a>
+  <a href="#brief"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 2.5h7l3 3V17a.5.5 0 0 1-.5.5h-9.5A.5.5 0 0 1 4.5 17V3a.5.5 0 0 1 .5-.5z"/><path d="M7.5 9h5M7.5 12h5M7.5 15h3"/></svg>Campaign brief</a>
+  <a href="#plan"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>Content plan</a>
+  <a href="#review"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 10.5l3.5 3.5L16 5.5"/></svg>Review queue<span class="cnt" id="navQ"></span></a>
+  <a href="#leads"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h14l-5 6.5V16l-4-2v-3.5z"/></svg><span id="navLeads">Leads</span></a>
+  <a href="#reports"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17V3M3 17h14M7 14V9M11 14V6M15 14v-3"/></svg>Reports</a>
+  <a href="#log"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>Audit log</a>
+  <div class="me"><span class="av">RK</span><div><b style="font-size:14px">Ravi Kumar</b><div class="mute sm">Content reviewer</div></div></div>
+</nav>
+<div>
+  <header class="top">
+    <div class="crumb"><span id="crumbC">Growth OS</span> &nbsp;/&nbsp; <b id="crumb">All clients</b></div>
+    <div class="tools">
+      <button id="tourShow">Guided tour</button>
+      <select id="clientSel" aria-label="Client"></select>
+      <label class="sw"><input type="checkbox" id="kill"> Pause posting</label>
+    </div>
+  </header>
+  <div class="pausebar" role="status" id="pausebar"></div>
+
+<style>
+.tour{margin:18px clamp(16px,2.5vw,28px) 0;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:14px 46px 14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center;position:relative}
+body.notour .tour{display:none}
+.tour .dots{display:flex;gap:5px;margin-bottom:6px;flex-wrap:wrap}
+.tour .dots i{width:22px;height:5px;border-radius:3px;background:var(--line)}.tour .dots i.on{background:var(--acc)}
+.tour h3{font-size:16px}.tour p{margin:3px 0 0;color:var(--mute);font-size:14px}
+.tour .ctl{display:flex;gap:8px;flex-wrap:wrap}
+.tour .x{position:absolute;top:6px;right:6px;min-height:30px;width:30px;padding:0;border:0;background:transparent;color:var(--mute);font-size:20px;line-height:1}
+@media(max-width:640px){.tour{grid-template-columns:minmax(0,1fr)}}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;padding:18px clamp(16px,2.5vw,28px) 40px;align-items:start}
+@media(max-width:1180px){.body{grid-template-columns:minmax(0,1fr)}}
+section[data-v]{display:none}section[data-v].on{display:block}
+.ph{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.ph h1{font-size:clamp(22px,2.6vw,28px)}.ph p{margin:4px 0 0;color:var(--mute)}
+.sample{font-size:12px;color:var(--mute);margin-top:14px}
+.empty{text-align:center;padding:40px 20px}.empty p{margin:6px 0 16px;color:var(--mute)}
+.hint{background:var(--accS);border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+.ro{background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--mute);margin-bottom:14px}
+</style>
+  <div class="tour" id="tour" aria-live="polite">
+    <div><div class="dots" id="dots"></div><h3 id="tourT"></h3><p id="tourP"></p></div>
+    <div class="ctl"><button id="tBack">Back</button><button class="pri" id="tNext">Next step</button></div>
+    <button class="x" id="tourHide" aria-label="Hide guided tour">×</button>
+  </div>
+  <div class="body">
+  <main>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.kpi span{font-size:13px;color:var(--mute);font-weight:500}
+.kpi b{display:block;font-size:clamp(26px,2.6vw,32px);font-weight:700;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi small{font-size:12px;color:var(--mute)}.kpi small.g{color:var(--ok);font-weight:600}.kpi small.w{color:var(--bad);font-weight:600}
+.g2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
+.fun .r{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:4px 12px;align-items:center;padding:6px 0}
+.fun .t{height:24px;border-radius:6px;background:var(--accS);position:relative}
+.fun .t i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--acc)}
+.fun .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.fun .pc{font-size:12px;color:var(--mute);grid-column:2}
+@media(max-width:520px){.fun .r{grid-template-columns:7em minmax(0,1fr) 3.8em;font-size:13px}}
+.att{list-style:none;margin:0;padding:0}
+.att li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+.att li:last-child{border:0}
+.att a{color:var(--acc);font-weight:600;text-decoration:none;font-size:14px;white-space:nowrap}
+.att.up li{justify-content:flex-start;align-items:baseline;gap:14px;font-size:14px}
+.att.up li span:first-child{flex:none;width:6.5em;color:var(--mute);font-size:13px;font-weight:600}
+.gs{margin-bottom:18px}
+.gs .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:12px}.gs h2{margin:0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.st{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:500;color:var(--mute);text-decoration:none}
+.st i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;font-style:normal;font-size:12px;font-weight:700;background:var(--soft);border:1px solid var(--line)}
+.st.done{color:var(--ink)}.st.done i{background:var(--okS);border-color:transparent;color:var(--ok)}
+.st.now{border-color:var(--acc);color:var(--ink)}.st.now i{background:var(--acc);border-color:var(--acc);color:#fff}
+</style>
+<section data-v="dashboard">
+  <div class="ph"><div><h1 id="dashT"></h1><p id="dashP"></p></div><span class="b blue" id="dashGoal"></span></div>
+  <div class="card gs" id="gs"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="g2">
+    <div class="card fun"><h2 id="funT">From post to result</h2><div id="funnel"></div></div>
+    <div class="card"><h2>Needs attention</h2><ul class="att" id="att"></ul><h2 style="margin-top:20px">Coming up</h2><ul class="att up" id="up"></ul></div>
+  </div>
+  <p class="sample">All clients, people and numbers are sample data for this demo.</p>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--soft)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl .scroll{overflow-x:auto}
+tr.cl{cursor:pointer}tr.cl:hover td{background:var(--soft)}
+.who{display:flex;gap:10px;align-items:center}
+.who b{display:block;white-space:nowrap}
+#clientTbl td:first-child{min-width:200px}
+#clientTbl td.n .mute{display:block}
+@media(max-width:640px){#clientTbl td.n .mute{display:inline}}
+@media(max-width:640px){#clientTbl td:first-child{min-width:0}}
+.new{color:var(--acc);font-weight:600}
+@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 14px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px;text-align:left}.stack td:first-child{text-align:left}.stack td:first-child::before{display:none}}
+</style>
+<section data-v="clients">
+  <div class="ph"><div><h1>All clients</h1><p>12 clients, one review desk · Wednesday 3 Feb</p></div></div>
+  <div class="kpis" id="pkpis"></div>
+  <div class="tbl"><div class="scroll"><table class="stack" id="clientTbl"><thead><tr><th>Client</th><th>Next week's plan</th><th class="n">In review</th><th class="n">Results, 30 days</th><th class="n">Edit rate</th></tr></thead><tbody></tbody></table></div></div>
+  <p class="sample">Sample clients and numbers. Click any client to open its dashboard.</p>
+</section>
+
+<style>
+.ob{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px;align-items:start}
+.q{padding:0 0 14px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.qh{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 10px}
+.qh i{width:22px;height:22px;border-radius:50%;background:var(--accS);color:var(--acc);display:grid;place-items:center;font-style:normal;font-size:12px;flex:none}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.fld:last-child{margin-bottom:0}
+.fld label{font-size:13px;font-weight:600}
+.fld small{color:var(--mute);font-size:12px}
+.fld input,.fld select,.fld textarea{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 10px;font-size:15px;width:100%}
+.fld textarea{min-height:64px;resize:vertical}
+.fld textarea.t2{min-height:0;line-height:1.4}
+.obside{position:sticky;top:18px}
+.obgo{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.obgo button{width:100%}
+.r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+@media(max-width:480px){.r3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.crit{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px}
+.crit>b{display:block;font-size:12px;color:var(--mute);margin-bottom:8px}
+.files{list-style:none;margin:0 0 10px;padding:0}
+.files li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.files li b{font-weight:600;overflow-wrap:anywhere}
+.drop{display:block;border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;font-size:14px;color:var(--mute);cursor:pointer}
+.drop:hover{border-color:var(--acc);color:var(--acc)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.priv{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mute);margin:2px 0 16px}
+.obfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:18px}
+dl{margin:0;display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:10px 14px;font-size:14px}
+dt{color:var(--mute)}dd{margin:0;font-weight:500}
+dd .mute{font-weight:400}
+@media(max-width:480px){dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:8px}}
+</style>
+<section data-v="onboarding">
+  <div class="ph"><div><h1>Onboarding</h1><p id="obP"></p></div><span id="obState"></span></div>
+  <div id="obForm">
+    <div class="ob">
+      <div class="card"><h2>The call: six questions</h2>
+        <div class="q"><h3 class="qh"><i>1</i>Goal</h3>
+          <div class="fld"><label for="ob-goal">What should this campaign achieve?</label><select id="ob-goal" data-ob="goal"><option>Sales leads</option><option>Hiring</option><option>Fundraising</option><option>Thought leadership</option></select><small>Decides the audience, the content and the metric on the dashboard.</small></div></div>
+        <div class="q"><h3 class="qh"><i>2</i>Ideal reader</h3>
+          <div class="fld"><label for="ob-reader">Who exactly should see this?</label><textarea id="ob-reader" data-ob="reader" rows="2" class="t2"></textarea></div>
+          <div class="crit"><b>Ideal customer criteria, used to score every lead</b>
+            <div class="fld"><label for="ob-roles">Roles</label><textarea id="ob-roles" data-ob="roles" rows="2" class="t2"></textarea></div>
+            <div class="r2"><div class="fld"><label for="ob-ind">Industry</label><input id="ob-ind" data-ob="ind"></div>
+            <div class="fld"><label for="ob-min">Company size (staff)</label><div class="r2" style="gap:0 6px"><input id="ob-min" data-ob="min" type="number" min="0" aria-label="Minimum staff"><input id="ob-max" data-ob="max" type="number" min="0" aria-label="Maximum staff"></div></div></div>
+          </div></div>
+        <div class="q"><h3 class="qh"><i>3</i>Offer and call to action</h3>
+          <div class="fld"><label for="ob-offer">Offer</label><input id="ob-offer" data-ob="offer"></div>
+          <div class="fld"><label for="ob-cta">Call to action</label><input id="ob-cta" data-ob="cta"></div></div>
+        <div class="q"><h3 class="qh"><i>4</i>Voice</h3>
+          <div class="fld"><label for="ob-voice">How they speak</label><textarea id="ob-voice" data-ob="voice"></textarea></div>
+          <div class="fld"><label for="ob-admire">Posts they admire</label><textarea id="ob-admire" data-ob="admire" rows="2" class="t2"></textarea></div>
+          <div class="fld"><label for="ob-never">Never say</label><textarea id="ob-never" data-ob="never" rows="2" class="t2"></textarea><small>Checked in code on every draft. Try adding a word.</small></div>
+          <div class="fld"><label for="ob-sens">Founder signs off on</label><textarea id="ob-sens" data-ob="sens" rows="2" class="t2"></textarea><small>Posts that mention any of these go to the founder individually.</small></div></div>
+        <div class="q"><h3 class="qh"><i>5</i>Time</h3>
+          <div class="r2"><div class="fld"><label for="ob-time">Founder time a week</label><select id="ob-time" data-ob="time"><option>15 minutes</option><option>30 minutes</option><option>60 minutes</option></select></div>
+          <div class="fld"><label for="ob-wa">WhatsApp number</label><input id="ob-wa" data-ob="wa"></div></div></div>
+        <div class="q"><h3 class="qh"><i>6</i>Baseline</h3>
+          <div class="r3"><div class="fld"><label for="ob-followers">Followers</label><input id="ob-followers" data-ob="followers" type="number" min="0"></div>
+          <div class="fld"><label for="ob-eng">Engagement</label><input id="ob-eng" data-ob="eng"></div>
+          <div class="fld"><label for="ob-base">Inbound leads a month</label><input id="ob-base" data-ob="base" type="number" min="0"></div></div></div>
+      </div>
+      <div class="card obside"><h2>Then the inputs</h2>
+        <div class="fld"><label for="ob-li">LinkedIn profile</label><input id="ob-li" data-ob="li"></div>
+        <div class="fld"><label for="ob-web">Company website</label><input id="ob-web" data-ob="web"></div>
+        <div class="fld"><label for="ob-ig">Instagram</label><input id="ob-ig" data-ob="ig"></div>
+        <div class="priv"><svg width="16" height="16" viewBox="0 0 16 16" style="flex:none;margin-top:2px"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Links are for our team to read. We never scrape them, and never open the founder's DMs or inbox.</span></div>
+        <h2>Files</h2>
+        <ul class="files" id="files"></ul>
+        <label class="drop">Drop files or click to upload: deck, case studies, talks, or the founder's LinkedIn export (posts file only)<input type="file" id="ob-file" multiple></label>
+        <div class="obgo"><button class="pri" id="genBrief">Generate campaign brief</button><span class="mute sm">AI drafts the brief from these inputs and our strategist checks it. Later edits here flow into the brief, the four checks and the lead scoring.</span></div>
+      </div>
+    </div>
+  </div>
+  <div id="obSummary"></div>
+</section>
+
+<style>
+.g2b{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start}
+.kb{list-style:none;margin:0;padding:0;font-size:14px}
+.kb li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.kb li:last-child{border:0}
+.kb li span.mute{font-size:12px;white-space:nowrap}
+@media(max-width:520px){.kb li{flex-direction:column;gap:2px}}
+</style>
+<section data-v="brief">
+  <div class="ph"><div><h1>Campaign brief</h1><p id="briefP"></p></div><span id="briefB"></span></div>
+  <div id="briefBody"></div>
+</section>
+
+<style>
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.topic{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.topic h3{font-size:15px;line-height:1.35}
+.topic .day{font-size:12px;color:var(--mute);font-weight:600}
+.topic .bs{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.nxt{display:flex;gap:10px;align-items:center;margin-top:16px;font-size:14px}
+</style>
+<section data-v="plan">
+  <div class="ph"><div><h1>Content plan</h1><p id="planP"></p></div><span id="planB"></span></div>
+  <div id="planBody"></div>
+</section>
+
+<style>
+.dr{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.dr>header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dr h3{font-size:15px}
+.dr .bs{display:flex;gap:6px;flex-wrap:wrap}
+.trl{display:flex;gap:10px;align-items:flex-start;padding:10px 18px;font-size:13px;border-bottom:1px solid var(--line)}
+.trl svg{width:18px;height:18px;flex:none;margin-top:1px}
+.trl.ok{background:var(--okS)}.trl.fix{background:var(--accS)}.trl.warn{background:var(--badS)}
+.fd summary{cursor:pointer;color:var(--acc);font-weight:600;margin-top:4px;width:fit-content}
+.fd div{white-space:pre-line;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:13px}
+.dr .in{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media(max-width:760px){.dr .in{grid-template-columns:minmax(0,1fr)}}
+.dr textarea{width:100%;min-height:230px;height:100%;border:0;border-right:1px solid var(--line);padding:14px 18px;background:var(--panel);font-size:14.5px;line-height:1.55;resize:vertical}
+@media(max-width:760px){.dr textarea{border-right:0;border-bottom:1px solid var(--line)}}
+.dr textarea:read-only{color:var(--mute)}
+.ck{padding:12px 16px;display:flex;flex-direction:column;gap:9px;background:var(--soft)}
+.ck>b{font-size:12px;color:var(--mute)}
+.c{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;font-size:13px}
+.c b{font-weight:600}.c span{display:block;color:var(--mute)}.c em{font-style:normal;color:var(--mute)}
+.c svg{width:18px;height:18px;margin-top:1px}
+.dr footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}
+.why{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.why select{min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 8px;font-size:14px;color:var(--ink)}
+.lnk{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+</style>
+<section data-v="review">
+  <div class="ph"><div><h1>Review queue</h1><p>Four checks run on every draft before a person reads it. A failing draft is redrafted once automatically. Edit any text and the checks re-run.</p></div></div>
+  <div id="drafts"></div>
+</section>
+
+<style>
+.fit{display:flex;gap:3px}.fit i{width:14px;height:6px;border-radius:2px;background:var(--line)}.fit i.y{background:var(--acc)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}.acts button{min-height:32px;padding:3px 10px;font-size:13px}
+</style>
+<section data-v="leads">
+  <div class="ph"><div><h1 id="leadT">Leads</h1><p id="leadP"></p></div><button class="pri" id="sim">Simulate a form response</button></div>
+  <div class="tbl"><div class="scroll"><table class="stack" id="leadTbl"><thead><tr><th>Person</th><th>Company</th><th>Source post</th><th>Fit</th><th>Status</th></tr></thead><tbody></tbody></table></div></div>
+  <p class="mute sm" style="margin-top:12px" id="fitNote"></p>
+</section>
+
+<section data-v="reports">
+  <div class="ph"><div><h1 id="repT">Reports</h1><p id="repP"></p></div></div>
+  <div class="g2">
+    <div class="card fun"><h2 id="byT">Results by post</h2><div id="byPost"></div></div>
+    <div class="card"><h2>Review health</h2><dl id="health" style="grid-template-columns:12em minmax(0,1fr)"></dl></div>
+  </div>
+  <div class="tbl" style="margin-top:18px"><div style="padding:16px 18px 4px"><h2 style="font-size:16px">What the voice guide learned</h2><p class="mute sm" style="margin:4px 0 10px">Every edit is saved with the AI version, the final version and a reason. Repeated reasons update the voice guide after a strategist signs off. Rejected drafts join the test set.</p></div><div class="scroll"><table id="learnTbl"><thead><tr><th>Post</th><th>Reason</th><th>AI wrote</th><th>Final</th></tr></thead><tbody></tbody></table></div></div>
+</section>
+
+<section data-v="log">
+  <div class="ph"><div><h1>Audit log</h1><p>Every input, draft, edit, approval and publish, with who did it and when</p></div><button id="reset">Reset demo</button></div>
+  <div class="tbl"><div class="scroll"><table id="logTbl"><thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead><tbody></tbody></table></div></div>
+</section>
+<footer class="docs"><span>Growth OS, an assignment for BOTS.AI by Swapnil Chand. Sample data.</span><nav aria-label="Documents"><a href="one-pager.pdf" target="_blank" rel="noopener">One-pager (PDF)</a><a href="design-doc.pdf" target="_blank" rel="noopener">Design doc (PDF)</a><a href="technical-reference.pdf" target="_blank" rel="noopener">Full technical reference (PDF)</a></nav></footer>
+  </main>
+
+<style>
+.rail{position:sticky;top:18px}
+@media(max-width:1180px){.rail{position:static}}
+.cap{font-size:12px;color:var(--mute);text-align:center;margin-bottom:8px;font-weight:500}
+.phone{width:100%;max-width:330px;margin:0 auto;border-radius:38px;padding:10px;background:#111}
+.scr{border-radius:30px;overflow:hidden;background:#efeae2;color:#111b21;display:flex;flex-direction:column;height:min(640px,78vh)}
+.sbar{display:flex;justify-content:space-between;align-items:center;padding:8px 22px 4px;background:#008069;color:#fff;font-size:12px;font-weight:600}
+.wh{display:flex;gap:10px;align-items:center;padding:8px 12px 10px;background:#008069;color:#fff}
+.wh .av{background:#d9fdd3;color:#008069}
+.wh>div{min-width:0}.wh b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wh small{display:block;font-size:12px;opacity:.85}
+.ms{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:8px;background-color:#efeae2;background-image:radial-gradient(#d9d3c7 1px,transparent 1px);background-size:18px 18px}
+.dayc{align-self:center;background:#fff;border-radius:8px;padding:3px 10px;font-size:11.5px;color:#54656f;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.m{max-width:86%;background:#fff;border-radius:0 9px 9px 9px;padding:7px 9px 5px;font-size:13.5px;line-height:1.4;white-space:pre-line;box-shadow:0 1px .5px rgba(0,0,0,.13);align-self:flex-start}
+.m.o{align-self:flex-end;background:#d9fdd3;border-radius:9px 0 9px 9px}
+.m .tm{display:flex;justify-content:flex-end;gap:3px;align-items:center;font-size:11px;color:#667781;margin-top:2px}
+.m .bt{display:flex;flex-direction:column;margin:6px -9px -5px;border-top:1px solid #e9edef}
+.m .bt button,.m .bt span{border:0;border-radius:0;background:transparent;color:#008069;font-weight:600;min-height:36px;font-size:13.5px;display:grid;place-items:center}
+.m .bt span{color:#8696a0}
+.m .bt>*+*{border-top:1px solid #e9edef}
+.doc{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.05);border-radius:7px;padding:8px;white-space:normal}
+.doc b{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere}.doc small{font-size:11.5px;color:#667781}
+.cb{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#f0f2f5}
+.cb span{flex:1;background:#fff;border-radius:99px;padding:8px 14px;font-size:13px;color:#8696a0}
+.cb i{width:36px;height:36px;border-radius:50%;background:#00a884;display:grid;place-items:center}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:#0f172a;color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 12px 32px rgba(15,23,42,.3);transition:.2s;z-index:50;width:max-content;max-width:min(560px,calc(100% - 32px));font-size:14px}
+.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast a{color:#9fb6ff;font-weight:600;text-decoration:none;white-space:nowrap;flex:none}
+</style>
+  <aside class="rail" aria-label="Founder's WhatsApp">
+    <div class="cap" id="cap">What Meera sees on WhatsApp</div>
+    <div class="phone"><div class="scr">
+      <div class="sbar"><span>9:41</span><span>5G ▮▮▮</span></div>
+      <div class="wh"><span class="av">GO</span><div><b id="whName">Growth OS for Ledgerline</b><small>Business account</small></div></div>
+      <div class="ms" id="ms"></div>
+      <div class="cb"><span>Message</span><i><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="#fff" stroke-width="2"/></svg></i></div>
+    </div></div>
+  </aside>
+  </div>
+</div>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><a href="#" id="toastA"></a></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('en-IN');
+const list = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
+const has = (t, w) => new RegExp('(?<![\\w])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w])', 'i').test(t);
+const slug = s => s.toLowerCase().replace(/^dr\s+/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const OK = '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--okS)"/><path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="var(--ok)" stroke-width="2"/></svg>';
+const NO = '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--badS)"/><path d="M10 5.5v5.5M10 13.8v.4" fill="none" stroke="var(--bad)" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const REDO = '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--panel)"/><path d="M14 8.2A4.6 4.6 0 1 0 14.6 11" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round"/><path d="M14.4 4.6v3.6h-3.6" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TICKS = '<svg width="16" height="11" viewBox="0 0 16 11"><path d="M1 6l3 3 6-7M6 9l1 1 7-8" fill="none" stroke="#53bdeb" stroke-width="1.6"/></svg>';
+const PDF = '<svg width="28" height="34" viewBox="0 0 28 34" style="flex:none"><path d="M3 1h15l7 7v23a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#e25549"/><text x="13" y="25" font-size="7.5" font-weight="700" fill="#fff" text-anchor="middle" font-family="Inter,sans-serif">PDF</text></svg>';
+const LL = 'ledgerline';
+const GOALS = {
+  'Sales leads': {metric:'Qualified leads', unit:'leads a month', unit1:'lead a month', short:'qualified leads', funT:'From post to sales call', noun:'lead', page:'Leads', tag:'Sales'},
+  'Hiring': {metric:'Qualified applicants', unit:'applicants a month', unit1:'applicant a month', short:'qualified applicants', funT:'From post to interview', noun:'applicant', page:'Applicants', tag:'Hiring'},
+  'Fundraising': {metric:'Investor conversations', unit:'conversations a month', unit1:'conversation a month', short:'investor conversations', funT:'From post to investor conversation', noun:'investor', page:'Investor interest', tag:'Fundraising'},
+  'Thought leadership': {metric:'Reach', unit:'people reached a month', unit1:'person reached a month', short:'people reached', funT:'From post to new follower', noun:'contact', page:'Inbound interest', tag:'Thought leadership'}};
+
+/* ---------- Ledgerline: the interactive client ---------- */
+const KB = [['Ledgerline customers close their books in 4 days on average, down from 11 days before.','Product_one_pager.pdf'],['42 mid-size manufacturers use Ledgerline across India.','Ledgerline_pitch_deck.pdf'],['Sundaram Castings cut late-payment penalties by 30% in two quarters.','Sundaram_Castings_case_study.pdf'],['Setup takes 3 weeks on top of the customer\'s existing ERP.','Product_one_pager.pdf']];
+const HYPE = ["in today's fast-paced world",'game-changer','game changer','delve','revolutionize','unlock','synergy'];
+const nums = t => (t.match(/\d[\d,]*(?:\.\d+)?%?/g) || []).map(n => n.replace(/,/g, ''));
+const TOPICS = [
+  {id:'D1', day:'Mon 8 Feb', date:'8 Feb', due:'Sat 6 Feb', title:'Why month-end close still takes 11 days', src:'Goal'},
+  {id:'D2', day:'Tue 9 Feb', date:'9 Feb', due:'Sun 7 Feb', title:'How one customer cut late-payment penalties', src:'Case study'},
+  {id:'D3', day:'Thu 11 Feb', date:'11 Feb', due:'Tue 9 Feb', title:'GST e-invoicing: what to check this quarter', src:'Trending topic'},
+  {id:'D4', day:'Fri 12 Feb', date:'12 Feb', due:'Wed 10 Feb', title:'Questions to ask before buying finance automation', src:'Goal'}];
+const GST_TAIL = "\n\nBefore your next filing cycle, check three things: whether every plant raises invoices from one system, who owns fixing rejected invoices, and how fast credit notes go out.\n\nGet these right and the next rule change becomes routine.\n\n#GST #FinanceLeaders";
+const D2_BODY = n => "Sundaram Castings used to lose money every quarter to late-payment penalties.\n\nIn two quarters with Ledgerline, they cut those penalties by " + n + ".\n\nWhat changed: invoices went out the day goods left the gate, and reminders stopped depending on one person's memory.\n\nIf your penalties are creeping up, the fix is usually process, not people.\n\n#CaseStudy #Manufacturing";
+const D4_BODY = "Buying finance automation? Ask these before you sign.\n\nDoes it work with the ERP you already have? Setup should take weeks, not quarters. Ours takes 3 weeks.\n\nWho fixes a failed sync at month-end, you or the vendor?\n\nCan your auditors see every change?\n\n";
+const TEXT = {
+  D1:["Most mid-size manufacturers I speak to still take 11 days to close their books.\n\nNot because their finance teams are slow. Because the close is a relay: purchase waits on stores, stores wait on the plant, and everyone waits on bank statements.\n\nOur customers now close in 4 days on average. The change wasn't more people. It was removing the waiting.\n\nIf your close still runs into the second week, I'm happy to walk through where the days go. A free 20-minute close audit, no slides.\n\n#FinanceLeaders #Manufacturing"],
+  D2:[D2_BODY('45%'), D2_BODY('30%')],
+  D3:["In today's fast-paced world, GST e-invoicing rules keep changing, and getting them right is a game-changer for finance teams." + GST_TAIL,
+      "GST e-invoicing rules keep changing, and getting them right is a game-changer for finance teams." + GST_TAIL,
+      "GST e-invoicing rules keep changing, and most finance teams find out at filing time." + GST_TAIL],
+  D4:[D4_BODY + "Anything less and results are not guaranteed.\n\n#Finance #ERP #Automation #CFO #Manufacturing #SaaS", D4_BODY + "If a vendor can't answer these, keep looking.\n\n#FinanceLeaders #ERP"]};
+const POOL = [
+  {name:'Priya Nair', role:'CFO', co:'Kiran Auto Components', ind:'Manufacturing', size:900, msg:'Our close takes 12 days. Keen on the audit.'},
+  {name:'Rahul Mehta', role:'Finance controller', co:'Shreeji Polymers', ind:'Manufacturing', size:140, msg:'Would like the audit next week.'},
+  {name:'Ananya Bose', role:'Student', co:'Self-employed', ind:'Education', size:1},
+  {name:'Vikram Joshi', role:'Head of finance', co:'Nova Logistics', ind:'Logistics', size:600},
+  {name:'Sunita Rao', role:'VP finance', co:'Deccan Pumps', ind:'Manufacturing', size:2600}];
+const METRICS = [[3120,214,31],[4480,377,52],[2650,160,18],[3900,301,44]];
+
+/* ---------- The other 11 clients: read-only sample data ---------- */
+const SPECS = [
+ {id:'northfield', name:'Northfield Foods', owner:'Kavya Menon', init:'NF', goal:'Sales leads', since:'4 Jan', campaign:'Hotel kitchen supply', dates:'4 Jan to 28 Feb', base:3, main:9, posts:14, time:11, edit:18, fixed:2, founder:1, cost:22, judge:95, planOK:true,
+  reader:'Procurement and F&B heads at hotel and cloud-kitchen chains', crit:'Procurement or F&B head · Hotels or cloud kitchens · 10+ outlets', offer:'A free sample box of the winter menu range', msg:'The same quality at every outlet, every morning', voice:'Warm and practical. Talks about kitchens, not "solutions".', never:'organic, cheapest, best in India', sens:'client names, food safety, prices', doc:'Coastline_Hotels_case_study.pdf',
+  kb:['Northfield supplies 64 outlets across 5 cities.','Orders placed by 6 pm arrive by 7 am the next day.','The Coastline Hotels group cut ingredient waste by 18% in one season.'],
+  plan:[['Mon','What a 7 am delivery window changes for a head chef','Goal','Published'],['Tue','How one hotel group cut waste by 18%','Case study','Published'],['Thu','Winter menus: five ingredients that travel badly','Trending topic','Needs review'],['Fri','Why consistency is a supply problem, not a recipe problem','Goal','Approved']],
+  leads:[['Rohan Kapoor','Procurement head','Coastline Hotels','Hospitality · 22 outlets',3,'Call link sent'],['Megha Iyer','F&B manager','Bowl Co','Cloud kitchen · 14 outlets',3,'Sent to Kavya'],['Divya Shah','Operations lead','GreenLeaf Kitchens','Cloud kitchen · 6 outlets',2,'Needs a person'],['Sanjay Rao','Owner','Rao Caterers','Catering · 1 site',1,'Not a fit']],
+  learned:['How one hotel group cut waste by 18%','Too long','We are excited to share a detailed look at how one of our hotel partners…','One hotel group cut ingredient waste by 18% in a single season…']},
+ {id:'quillstack', name:'Quillstack', owner:'Arjun Das', init:'QS', goal:'Hiring', since:'4 Jan', campaign:'Backend engineers, Bengaluru', dates:'4 Jan to 28 Feb', base:4, main:17, posts:15, time:8, edit:12, fixed:1, founder:1, cost:20, judge:96, planOK:true,
+  reader:'Backend engineers with 3 to 7 years of Go or Python', crit:'Backend engineer · 3 to 7 years · Go or Python · Bengaluru', offer:'Apply in 5 minutes and hear back within 48 hours', msg:'Small team, real ownership, no ticket factory', voice:'Engineer to engineer. Specific about the stack, never vague about the work.', never:'rockstar, ninja, family, hustle', sens:'salaries, named employees, layoffs', doc:'Careers_page.pdf',
+  kb:['The backend team is 9 engineers.','Every engineer ships to production in their first week.','Salary bands are published on the careers page.'],
+  plan:[['Mon','What our first-week deploy actually looks like','Goal','Published'],['Wed','Why we publish our salary bands','Goal','Published'],['Thu','A day on the payments team','Case study','Approved'],['Fri','Questions to ask any startup before you join','Trending topic','Approved']],
+  leads:[['Karthik Rao','Backend engineer · 5 yrs Go','Finverse','Fintech · Bengaluru',3,'Interview booked'],['Fatima Sheikh','Senior engineer · 6 yrs Python','Cloudnine Systems','SaaS · Bengaluru',3,'Sent to Arjun'],['Aditi Menon','Backend engineer · 3 yrs Java','Shopkart','E-commerce · Bengaluru',2,'Needs a person'],['Nikhil Jain','Frontend engineer · 2 yrs','Pixel Agency','Agency · Pune',1,'Not a fit']],
+  learned:['Why we publish our salary bands','Off-voice','We believe in radical transparency and…','We publish our salary bands. Here is why…']},
+ {id:'kestrel', name:'Kestrel Robotics', owner:'Nisha Rao', init:'KR', goal:'Fundraising', since:'4 Jan', campaign:'Seed round visibility', dates:'4 Jan to 31 Mar', base:1, main:4, posts:11, time:14, edit:22, fixed:3, founder:2, cost:27, judge:93, planOK:true,
+  reader:'Seed and Series A investors in robotics, logistics and deep tech', crit:'Partner or principal · Seed or Series A fund · Robotics or logistics thesis', offer:'Request the deck and a 15-minute demo', msg:'Warehouse picking robots that pay back in 9 months', voice:'Calm and data-first. No hype about AI.', never:'revolutionary, guaranteed returns, unicorn', sens:'valuation, named investors, customer names', doc:'Pilot_results.pdf',
+  kb:['3 warehouse pilots are live.','Pilot customers report payback in 9 months.','The team has 14 people, 9 of them engineers.'],
+  plan:[['Mon','What 3 live pilots taught us about picking errors','Goal','Published'],['Tue','Inside a night shift with our robots','Case study','Published'],['Thu','Why payback, not speed, sells warehouse robots','Goal','With founder'],['Fri','The unglamorous part of robotics: maintenance','Trending topic','Needs review']],
+  leads:[['Ishaan Verma','Partner','Ridgeway Ventures','Seed fund · Robotics thesis',3,'Meeting held'],['Leela Prasad','Principal','Lumen Fund','Series A fund · Logistics',3,'Sent to Nisha'],['Tom Fischer','Angel investor','Independent','Generalist',2,'Needs a person'],['Deepa Kulkarni','Analyst','Consulting firm','Not an investor',0,'Not a fit']],
+  learned:['Why payback, not speed, sells warehouse robots','Fact fix','Our robots pay back in 6 months…','Pilot customers report payback in 9 months…']},
+ {id:'saffron', name:'Saffron Stays', owner:'Rohit Malhotra', init:'SS', goal:'Sales leads', since:'18 Jan', campaign:'Spring team offsites', dates:'18 Jan to 31 Mar', base:2, main:6, posts:8, time:9, edit:9, fixed:1, founder:0, cost:19, judge:95, planOK:true, ig:'@saffronstays_demo',
+  reader:'HR and admin heads at companies with 50 to 500 staff', crit:'HR or admin head · 50 to 500 staff · Bengaluru or Mumbai', offer:'A custom offsite plan within 48 hours', msg:'Offsites your team remembers, planned in two days', voice:'Friendly and visual. Short lines and real photos, no stock phrases.', never:'luxury, cheapest, all-inclusive', sens:'prices, named guests, reviews', doc:'Offsite_case_studies.pdf',
+  kb:['8 boutique properties within 3 hours of Bengaluru and Mumbai.','Groups of 20 to 120 people.','A custom plan is sent within 48 hours of a request.'],
+  plan:[['Mon','What one engineering team did on a two-day offsite','Case study','Published'],['Tue','The two-day agenda our best groups use','Goal','Published'],['Thu','Teams are back in the office. Offsites still matter.','Trending topic','Approved'],['Fri','Why small properties beat big resorts for teams','Goal','Approved']],
+  leads:[['Neha Bhatt','HR head','Finlo','Fintech · 180 staff',3,'Call link sent'],['Aman Gill','Admin manager','Cartwheel','D2C brand · 90 staff',3,'Sent to Rohit'],['Sara Thomas','Event planner','Independent','Agency · 3 staff',1,'Not a fit']],
+  learned:['The two-day agenda our best groups use','Too formal','We are pleased to present a carefully curated agenda…','Here is the two-day agenda our best groups use…']},
+ {id:'tessera', name:'Tessera Legal', owner:'Ananya Krishnan', init:'TL', goal:'Thought leadership', since:'18 Jan', campaign:'Startup law, plainly', dates:'18 Jan to 30 Apr', base:6000, main:18400, posts:8, time:10, edit:15, fixed:1, founder:1, cost:21, judge:94, planOK:true,
+  reader:'Founders and CFOs of funded startups, and the investors who advise them', crit:'Founder, CFO or investor · Funded startup · India', offer:'A free 30-minute term sheet review', msg:'Legal advice founders can actually read', voice:'Precise but plain. Explains one clause at a time.', never:'guaranteed outcome, loophole, cheapest', sens:'named clients, ongoing cases, regulator news', doc:'Term_sheet_guide.pdf',
+  kb:['Tessera has advised on 140 funding rounds since 2019.','The team has 11 lawyers.','A term sheet review is returned within 2 working days.'],
+  plan:[['Mon','The liquidation preference clause, in plain English','Goal','Published'],['Tue','What founders miss when sizing an ESOP pool','Goal','Published'],['Thu','New startup rules in the Budget: what changes','Trending topic','With founder'],['Fri','Three questions to ask before you sign a term sheet','Goal','Approved']],
+  leads:[['Kabir Sethi','Founder','Loomly','SaaS · Series A',3,'Sent to Ananya'],['Ritu Narang','CFO','Greenbox','D2C brand · Seed',3,'Call link sent'],['Paul D\'Souza','Law student','University','Education',0,'Not a fit']],
+  learned:['What founders miss when sizing an ESOP pool','Too long','Employee stock option pools are a complex area of company law that…','Most founders size their ESOP pool once and forget it…']},
+ {id:'harbor', name:'Harbor Health Labs', owner:'Dr Sameer Kulkarni', first:'Sameer', init:'HH', goal:'Thought leadership', since:'18 Jan', campaign:'Preventive testing, explained', dates:'18 Jan to 31 Mar', base:5000, main:12900, posts:8, time:19, edit:31, fixed:2, founder:3, cost:29, judge:91, planOK:false,
+  reader:'Doctors, hospital lab heads and corporate wellness managers', crit:'Doctor, lab head or wellness manager · Hospitals or companies with 200+ staff', offer:'A sample corporate health-check plan', msg:'Accurate results, explained in plain words', voice:'Careful and factual. Never alarming, always cites the source.', never:'cure, miracle, guaranteed, 100% accurate', sens:'every health claim, also sent to their compliance contact', doc:'Lab_accreditation_certificates.pdf',
+  kb:['NABL-accredited labs in 3 cities.','Most reports are ready within 24 hours.','60 companies use Harbor for staff health checks.'],
+  plan:[['Mon','How we get most reports out within 24 hours','Goal','Published'],['Tue','What a good corporate health check includes','Goal','Published'],['Thu','What a vitamin D test can and cannot tell you','Goal','With founder'],['Fri','Flu season: when a test actually helps','Trending topic','With founder']],
+  leads:[['Dr Meenal Joshi','Lab head','Sunrise Hospital','Hospital · 400 beds',3,'Sent to Sameer'],['Karan Malhotra','Wellness manager','Vertex Tech','IT services · 1,200 staff',3,'Call link sent'],['Anil Kumar','Individual','Consumer','Not a business buyer',0,'Not a fit']],
+  learned:['What a vitamin D test can and cannot tell you','Claim softened','Vitamin D testing helps prevent…','A vitamin D test can show a deficiency. It cannot…']},
+ {id:'brightline', name:'Brightline Tutors', owner:'Pooja Agarwal', init:'BT', goal:'Sales leads', last:'Demo class booked', since:'18 Jan', campaign:'Class 10 science crash course', dates:'18 Jan to 6 Mar', base:5, main:11, posts:8, time:7, edit:27, fixed:2, founder:0, cost:18, judge:94, planOK:false, ig:'@brightline_tutors_demo',
+  reader:'Parents of Class 10 students in Pune, before the March board exams', crit:'Parent · Child in Class 10 · Pune', offer:'A free demo class', msg:'Board-exam science, one chapter at a time', voice:'Encouraging and clear. Speaks to parents and never scares them.', never:'guaranteed marks, topper, 100%', sens:'student names, results, fees', doc:'Syllabus_plan.pdf',
+  kb:['Batches have at most 12 students.','The full science syllabus is covered in 6 weeks.','Every class is recorded for revision.'],
+  plan:[['Mon','How to revise a chapter in one evening','Goal','Published'],['Tue','What examiners look for in a science answer','Goal','Published'],['Thu','Board exams start in March: a 6-week plan','Trending topic','Needs review'],['Fri','Why small batches help quiet students','Goal','Needs review']],
+  leads:[['Sunil Pawar','Parent','Son in Class 10, CBSE','Kothrud, Pune',3,'Demo class booked'],['Anjali Deshmukh','Parent','Daughter in Class 10, State board','Baner, Pune',3,'Sent to Pooja'],['Rhea Kulkarni','Student','Class 9','Pune',1,'Not a fit']],
+  learned:['How to revise a chapter in one evening','Too formal','Students are advised to adopt a structured approach to revision…','Here is a simple way to revise any chapter in one evening…']},
+ {id:'orbit', name:'Orbit Freight', owner:'Manish Gupta', init:'OF', goal:'Sales leads', since:'18 Jan', campaign:'Exporters shipping to the EU', dates:'18 Jan to 31 Mar', base:1, main:3, posts:8, time:6, edit:20, fixed:1, founder:1, cost:20, judge:95, planOK:true,
+  reader:'Export managers at manufacturers shipping 20+ containers a month', crit:'Export or logistics manager · Manufacturer · 20+ containers a month', offer:'A free shipping-cost review', msg:'Fewer holds at port, one point of contact', voice:'Direct and practical. Uses real shipment examples.', never:'cheapest, zero delays, guaranteed', sens:'rates, named customers, customs rules', doc:'Service_overview.pdf',
+  kb:['Orbit handles about 900 containers a month.','Offices in Mumbai, Chennai and Mundra.','Customs paperwork is filed within 24 hours of booking.'],
+  plan:[['Mon','Why EU shipments get held at port','Goal','Published'],['Tue','What filing customs paperwork in 24 hours saves','Goal','Published'],['Thu','New EU carbon rules: what exporters need to file','Trending topic','With founder'],['Fri','One contact for every shipment: how we work','Goal','Approved']],
+  leads:[['Harish Nair','Export manager','Sona Textiles','Textiles · 35 containers a month',3,'Call link sent'],['Gita Menon','Logistics head','Pristine Pumps','Engineering · 12 containers a month',2,'Needs a person'],['Joe Fernandes','Freight agent','Independent','Competitor',0,'Not a fit']],
+  learned:['Why EU shipments get held at port','Fact fix','Over half of all EU shipments are delayed…','Most holds we see come from three paperwork gaps…']},
+ {id:'mosaic', name:'Mosaic HR', owner:'Farah Siddiqui', init:'MH', goal:'Hiring', since:'18 Jan', campaign:'Account executives, Mumbai', dates:'18 Jan to 15 Mar', base:3, main:14, posts:8, time:5, edit:8, fixed:0, founder:0, cost:19, judge:96, planOK:true,
+  reader:'B2B sales people with 2 to 5 years of SaaS experience', crit:'B2B sales · 2 to 5 years · SaaS · Mumbai', offer:'A 20-minute chat with the head of sales', msg:'Sell a product HR teams actually ask for', voice:'Energetic but honest. Shares real details about the role.', never:'rockstar, unlimited earnings, family', sens:'commission figures, named customers', doc:'Sales_team_handbook.pdf',
+  kb:['Mosaic serves 210 HR teams.','The sales team is 6 people.','New account executives get a 6-week ramp before targets start.'],
+  plan:[['Mon','A week in our sales team','Goal','Published'],['Tue','How we ramp new account executives','Goal','Published'],['Thu','Hiring is slowing elsewhere. Here is why we are hiring.','Trending topic','Approved'],['Fri','Questions to ask in a SaaS sales interview','Goal','Approved']],
+  leads:[['Rhea Kapoor','Account executive · 3 yrs SaaS','Peoplebase','HR tech · Mumbai',3,'Interview booked'],['Vivek Iyer','Sales associate · 4 yrs','Paywise','Fintech SaaS · Mumbai',3,'Sent to Farah'],['Arjun Shetty','Retail sales · 6 yrs','Urban Mart','Retail · Pune',1,'Not a fit']],
+  learned:['How we ramp new account executives','Off-voice','Our world-class onboarding program empowers…','New account executives get six weeks before any target…']},
+ {id:'pinecrest', name:'Pinecrest Capital', owner:'Vivek Sharma', init:'PC', goal:'Fundraising', since:'18 Jan', campaign:'Fund II, family offices', dates:'18 Jan to 30 Apr', base:0, main:1, posts:8, time:13, edit:24, fixed:1, founder:4, cost:28, judge:92, planOK:true,
+  reader:'Family offices and angels who invest in early-stage funds', crit:'Family office or angel · Invests in funds · India', offer:'Request the Fund II overview', msg:'Patient capital for Indian B2B software', voice:'Measured and specific. Never promises returns.', never:'guaranteed returns, multibagger, sure shot', sens:'every post: regulated by SEBI, also sent to their compliance contact', doc:'Fund_I_portfolio_summary.pdf',
+  kb:['Fund I backed 18 B2B software companies.','Fund II is registered with SEBI as a Category I AIF.','The team has 6 investment professionals.'],
+  plan:[['Mon','What 18 B2B software companies taught us','Goal','Published'],['Tue','How we decide in two meetings','Goal','Published'],['Thu','What the Budget means for early-stage funds','Trending topic','With founder'],['Fri','Why patient capital suits B2B software','Goal','With founder']],
+  leads:[['Raghav Bansal','Principal','Bansal Family Office','Family office',3,'Meeting held'],['Sneha Rao','Angel investor','Independent','Invests in funds',2,'Needs a person'],['Mitesh Shah','Stock trader','Independent','Not a fund investor',0,'Not a fit']],
+  learned:['How we decide in two meetings','Compliance','Our portfolio companies consistently outperform…','We decide in two meetings. Here is what we look for…']},
+ {id:'kiln', name:'Kiln Ceramics', owner:'Leena Joseph', init:'KC', goal:'Sales leads', since:'18 Jan', campaign:'Restaurant tableware', dates:'18 Jan to 31 Mar', base:1, main:2, posts:8, time:9, edit:35, fixed:2, founder:0, cost:21, judge:90, planOK:false, ig:'@kilnceramics_demo',
+  reader:'Owners and chefs of restaurants and cafés with 40+ covers', crit:'Owner or chef · Restaurant or café · 40+ covers', offer:'A free sample set of 6 pieces', msg:'Handmade plates that survive a commercial kitchen', voice:'Warm and craft-focused. Shows the making, not the marketing.', never:'unbreakable, cheapest, luxury', sens:'prices, named restaurants', doc:'Product_catalogue.pdf',
+  kb:['Every piece is fired twice at 1,250°C.','Plates are dishwasher-safe and tested for 500 commercial wash cycles.','26 restaurants in Kochi and Bengaluru use Kiln tableware.'],
+  plan:[['Mon','What 500 dishwasher cycles do to a plate','Goal','Published'],['Tue','Inside a firing day at the studio','Goal','Published'],['Thu','Plating trends this season, from our chefs','Trending topic','Needs review'],['Fri','Why chefs choose handmade plates for signature dishes','Goal','Needs review']],
+  leads:[['Arvind Menon','Chef-owner','Coast & Co','Restaurant · 60 covers',3,'Call link sent'],['Tanya Paul','Café owner','Brew Lane','Café · 25 covers',2,'Needs a person']],
+  learned:['Inside a firing day at the studio','Too salesy','Discover our stunning collection, crafted with passion…','Firing day starts before sunrise. Here is what happens…']}
+];
+const DAYS = {Mon:'Mon 1 Feb', Tue:'Tue 2 Feb', Wed:'Wed 3 Feb', Thu:'Thu 4 Feb', Fri:'Fri 5 Feb'};
+
+function funnelFor(goal, main, last){
+  const r = Math.round;
+  if (goal==='Hiring'){ const a=r(main*3.4+3), c=a*8, e=c*4; return [['People reached',e*13],['Engaged',e],['Clicked to apply',c],['Applications',a],['Qualified',main],[last||'Interviews booked',r(main*0.45)]]; }
+  if (goal==='Fundraising'){ const v=main+2, i=v*2+3, c=i*12, e=c*11; return [['People reached',e*14],['Engaged',e],['Clicked to deck form',c],['Intro requests',i],['Verified investors',v],['Investor conversations',main]]; }
+  if (goal==='Thought leadership'){ const e=r(main*0.05), f=r(e*0.12); return [['People reached',main],['Engaged',e],['New followers',f]]; }
+  const f=r(main*2.6+2), c=r(f*8.5), e=r(c*7.2); return [['People reached',r(e*13.5)],['Engaged',e],['Clicked to form',c],['Form responses',f],['Qualified',main],[last||'Call link sent',Math.max(1,r(main*0.55))]];
+}
+function build(s){
+  const g = GOALS[s.goal], first = s.first || s.owner.split(' ')[0];
+  const ids = [0,1,2].map(i => s.init+'-'+(100+s.posts-2+i)), dates = ['29 Jan','1 Feb','2 Feb'];
+  const split = s.goal==='Thought leadership' ? [0.28,0.4,0.32].map(x => Math.round(s.main*x)) : (() => { const a=Math.round(s.main*0.3), b=Math.round(s.main*0.45); return [a,b,s.main-a-b]; })();
+  const plan = s.plan.map(p => ({day:DAYS[p[0]], title:p[1], src:p[2], status:p[3]}));
+  const leads = s.leads.map((l,i) => ({name:l[0], role:l[1], co:l[2], det:l[3], fit:l[4], status:l[5], post:ids[(i+1)%3]}));
+  const review = plan.filter(p => p.status==='Needs review').length, wf = plan.filter(p => p.status==='With founder').length, bl = leads.filter(l => l.status==='Needs a person').length;
+  const att = [];
+  if (review) att.push([review+(review===1?' draft needs':' drafts need')+' review','review']);
+  if (wf) att.push([wf+' sensitive post'+(wf>1?'s':'')+' with '+first+' for sign-off','plan']);
+  if (!s.planOK) att.push(['Next week\'s plan was sent Monday and is not approved yet','plan']);
+  if (bl) att.push([bl+' borderline '+g.noun+(bl>1?'s':'')+' to check','leads']);
+  if (s.time>15) att.push([first+'\'s time is '+s.time+' min this week, over the 15-minute target','reports']);
+  const q = leads.find(l => l.fit===3), nextPost = plan.find(p => p.status!=='Published');
+  const upcoming = [nextPost ? [nextPost.day, 'Goes out: '+nextPost.title] : null, ['Fri 5 Feb', 'Weekly report to '+first], ['Mon 8 Feb', s.planOK ? 'Next week\'s approved posts start' : 'Last day to approve next week\'s plan']].filter(Boolean);
+  const files = [[s.name.replace(/\s+/g,'_')+'_company_profile.pdf','Shared on the onboarding call'],['Shares.csv',first+'\'s LinkedIn export, posts file only','voice'],[s.doc,'Sent by '+first+' on WhatsApp']];
+  return {id:s.id, name:s.name, owner:s.owner, first, init:s.init, goal:s.goal, g, base:s.base, campaign:s.campaign, dates:s.dates, since:s.since, main:s.main, posts:s.posts, review, withFounder:wf, time:s.time,
+    planState:s.planOK?'Approved':'Waiting', funnel:funnelFor(s.goal, s.main, s.last), att, ids, upcoming,
+    byPost:ids.map((id,i) => [id, dates[i], split[i]]),
+    health:{approved:plan.filter(p => /Published|Approved/.test(p.status)).length+' of 4', edit:s.edit+'%', editNum:s.edit, fixed:s.fixed, toFounder:s.founder, judge:s.judge+'% of 50 sampled drafts', cost:'₹'+s.cost},
+    learned:[s.learned], leads, plan, spec:s, files, kb:s.kb.map((k,i) => [k, files[i===2?2:0][0]]),
+    links:{li:'linkedin.com/in/'+slug(s.owner)+'-'+slug(s.name.split(' ')[0]), web:slug(s.name)+'.example', ig:s.ig||'Not used'},
+    chat:[{day:'Friday'}, {me:false, t:'16:20', text:'New qualified '+g.noun+': '+q.name+' ('+q.role+', '+q.co+') responded to your post '+q.post.replace('-','‑')+'.'},
+      {day:'Monday'}, {me:false, t:'09:00', text:'Hi '+first+', here\'s next week\'s plan (4 posts):\n\n'+plan.map(p => p.day.slice(0,3)+' · '+p.title).join('\n')+'\n\nApprove all four?', btns:s.planOK?[]:[{label:'Approve plan'},{label:'Suggest a change'}], done:s.planOK},
+      ...(s.planOK ? [{me:true, t:'09:12', text:'Approved'}] : [])],
+    log:[['Mon 09:12', s.planOK?first+' (WhatsApp)':'System', s.planOK?'Approved next week\'s plan':'Reminder sent: next week\'s plan is waiting'], ['Mon 09:00','System','Sent next week\'s plan to '+first+' on WhatsApp'], ['Mon 08:30','System','Published '+ids[1]+' to LinkedIn with form link ?post_id='+ids[1]], ['Fri 16:20','Tally form','Response from '+q.name+', tagged '+q.post+', fit 3 of 3'], ['Fri 11:05','Ravi Kumar','Edited "'+s.learned[0]+'" ('+s.learned[1]+') and approved it']]};
+}
+const X = {}; SPECS.forEach(s => { X[s.id] = build(s); });
+const ORDER = SPECS.map(s => s.id);
+
+/* ---------- state ---------- */
+let tick = 605;
+const clock = () => { tick += 2 + (tick % 3); return String(Math.floor(tick/60) % 24).padStart(2,'0')+':'+String(tick % 60).padStart(2,'0'); };
+const fresh = () => {
+  tick = 605;
+  return {client:LL, briefDone:false, plan:false, nextPost:101, pool:0, step:0, pause:{}, founderMin:0,
+  ob:{goal:'Sales leads', reader:'CFOs and heads of finance at mid-size manufacturers', roles:'CFO, Finance controller, Head of finance, VP finance', ind:'Manufacturing', min:'100', max:'2000',
+      offer:'A free 20-minute close audit', cta:'Book the audit through the form', voice:'Plain and specific. First person, short sentences, no hype words.', admire:'Finance leaders who show the working, not the slogan',
+      never:'guaranteed, risk-free, 100%, cheapest, best in India', sens:'Sundaram Castings, GST, RBI, Budget, layoffs, election', time:'15 minutes', wa:'+91 98••• ••412', followers:'3400', eng:'1.8% a post', base:'2',
+      li:'linkedin.com/in/meera-iyer-ledgerline', web:'ledgerline.example', ig:'Not used'},
+  files:[['Ledgerline_pitch_deck.pdf','Shared on the onboarding call'],['Product_one_pager.pdf','Shared on the onboarding call'],['Shares.csv','Meera\'s LinkedIn export, posts file only','voice'],['Sundaram_Castings_case_study.pdf','Sent by Meera on WhatsApp']],
+  drafts: TOPICS.map(t => ({...t, first:TEXT[t.id][0], redraft:TEXT[t.id][1] || TEXT[t.id][0], human:TEXT[t.id][2], text:TEXT[t.id][0], aiText:TEXT[t.id][0], status:'review', postId:null, why:'Off-voice', trail:null})),
+  posts:[], leads:[], feedback:[], chat:[],
+  log:[{t:'10:05', who:'Asha Pillai, strategist', what:'Captured Ledgerline\'s inputs on a 45-minute onboarding call with Meera', c:LL}]};
+};
+let S = fresh(), mute = false, view = 'clients';
+const D = id => S.drafts.find(d => d.id===id);
+const log = (who, what, c) => S.log.unshift({t:clock(), who, what, c:c||LL});
+const say = (me, text, btns, doc) => S.chat.push({me, text, btns:btns||[], doc, t:clock(), done:false});
+const closeBtns = (act, id) => S.chat.forEach(m => { if ((m.btns||[]).some(b => b.act===act && (id===undefined || b.id===id))) m.done = true; });
+const isQual = l => l.status==='Sent to Meera' || l.status==='Call link sent';
+const fit = l => { const o = S.ob; return (list(o.roles).some(r => l.role.toLowerCase().includes(r.toLowerCase()))?1:0) + (list(o.ind).some(i => l.ind.toLowerCase().includes(i.toLowerCase()))?1:0) + (l.size >= (+o.min||0) && l.size <= (+o.max||Infinity)?1:0); };
+function seedChat(){
+  S.chat = [];
+  say(false, 'Hi Meera, welcome to Growth OS. Your weekly plan, posts that need your OK and every qualified lead will come here. Most weeks that is under 15 minutes.\n\nForward any deck or case study here and we will add it to your knowledge base. Reply PAUSE at any time to stop all posting.');
+  say(true, '', [], {name:'Sundaram_Castings_case_study.pdf', meta:'PDF · 6 pages'});
+  say(false, 'Thanks, added to your knowledge base. Your first weekly plan follows once your brief is ready.');
+}
+let tTimer;
+function toast(text, v, label){
+  if (mute) return;
+  $('#toastT').textContent = text; const a = $('#toastA');
+  if (v){ a.style.display = ''; a.textContent = label || 'Open'; a.setAttribute('href', '#'+v); } else a.style.display = 'none';
+  $('#toast').classList.add('on'); clearTimeout(tTimer); tTimer = setTimeout(() => $('#toast').classList.remove('on'), 5200);
+}
+
+/* ---------- the four checks ---------- */
+function checks(text){
+  const tags = (text.match(/#\w+/g) || []).length, len = text.length;
+  const banned = list(S.ob.never).filter(w => has(text, w));
+  const allowed = new Set(nums(KB.map(k => k[0]).join(' ')+' '+S.ob.offer+' '+S.ob.cta+' '+S.ob.min+' '+S.ob.max));
+  const bad = [...new Set(nums(text).filter(n => !allowed.has(n)))];
+  const low = text.toLowerCase(), hype = HYPE.filter(w => low.includes(w));
+  const sn = text.split(/[.!?]\s/).filter(x => x.trim()), avg = sn.reduce((a,x) => a + x.trim().split(/\s+/).length, 0) / Math.max(1, sn.length);
+  const voice = Math.max(1, 5 - hype.length*2 - (avg > 24 ? 1 : 0));
+  return [
+    {name:'Right format', how:'Code', ok: len<=1300 && tags<=3, info: fmt(len)+' characters, '+tags+' hashtag'+(tags===1?'':'s')+(len>1300 || tags>3 ? ' (max 1,300 and 3)' : '')},
+    {name:'No forbidden topics', how:'Code + AI judge', ok: !banned.length, info: banned.length ? 'Found "'+banned.join('", "')+'"' : 'Nothing from the never-say list'},
+    {name:'Facts are backed', how:'Code + AI judge', ok: !bad.length, info: bad.length ? bad.join(', ')+(bad.length>1?' are':' is')+' not in the knowledge base' : 'Every number is in the knowledge base'},
+    {name:'Sounds like Meera', how:'AI judge', ok: voice>=4, info: 'Voice score '+voice+' of 5'+(hype.length ? '. Hype: "'+hype.join('", "')+'"' : '')}];
+}
+const fails = t => checks(t).filter(c => !c.ok).map(c => c.name);
+const passes = d => !fails(d.text).length;
+const sens = t => list(S.ob.sens).some(w => has(t, w));
+function draftAll(){
+  S.drafts.forEach(d => {
+    const f1 = fails(d.first);
+    if (!f1.length){ d.text = d.first; d.trail = {kind:'ok'}; }
+    else {
+      d.redrafted = true; d.text = d.redraft; log('AI', 'Redrafted "'+d.title+'" after it failed: '+f1.join(', '));
+      const f2 = fails(d.redraft);
+      d.trail = {kind: f2.length ? 'warn' : 'fix', f1, f2};
+      if (f2.length){ d.needsPerson = true; log('System', '"'+d.title+'" failed again after one redraft, so it went to a person'); }
+    }
+    d.aiText = d.text;
+  });
+}
+
+/* ---------- one view model for every client ---------- */
+function vmFor(id){
+  if (id!==LL) return X[id];
+  const g = GOALS[S.ob.goal] || GOALS['Sales leads'];
+  const q = S.leads.filter(isQual).length, sum = k => S.posts.reduce((a,p) => a + (p[k]||0), 0);
+  const rev = S.plan ? S.drafts.filter(d => d.status==='review').length : 0;
+  const wf = S.drafts.filter(d => d.status==='founder').length, ready = S.drafts.filter(d => d.status==='approved').length, bl = S.leads.filter(l => l.status==='Needs a person').length;
+  const att = [];
+  if (!S.briefDone) att.push(['Generate the campaign brief from the onboarding inputs','onboarding']);
+  else if (!S.plan) att.push(['Next week\'s plan is waiting for Meera on WhatsApp','plan']);
+  if (rev){ const np = S.drafts.filter(d => d.status==='review' && !passes(d)).length; att.push([rev+(rev===1?' draft needs':' drafts need')+' review'+(np ? ', '+np+' flagged' : ''),'review']); }
+  if (wf) att.push([wf+' sensitive post'+(wf>1?'s':'')+' with Meera for sign-off','review']);
+  if (ready) att.push([ready+' approved post'+(ready>1?'s':'')+' ready to publish','review']);
+  if (bl) att.push([bl+' borderline lead'+(bl>1?'s':'')+' to check','leads']);
+  const done = S.drafts.filter(d => ['approved','published','founder'].includes(d.status)), edited = done.filter(d => d.edited).length;
+  const e = done.length ? Math.round(100*edited/done.length) : null;
+  return {id:LL, name:'Ledgerline', owner:'Meera Iyer', first:'Meera', init:'LL', goal:S.ob.goal, g, base:+S.ob.base||0, campaign:'Month-end close', dates:'8 Feb to 7 Mar', since:null,
+    main:q, posts:S.posts.length, review:rev, withFounder:wf, time:S.founderMin, planState:S.plan?'Approved':S.briefDone?'Waiting':'Not sent',
+    funnel:[['People reached',sum('reach')],['Engaged',sum('engaged')],['Clicked to form',sum('clicks')],['Form responses',S.leads.length],['Qualified',q],['Call link sent',S.leads.filter(l => l.status==='Call link sent').length]],
+    att, byPost:S.posts.map(p => [p.id, p.date, S.leads.filter(l => l.post===p.id && isQual(l)).length]),
+    upcoming: S.posts.length ? [['Fri 12 Feb','First weekly report to Meera'],['Mon 15 Feb','Next weekly plan goes to Meera']]
+      : [[S.plan ? 'Sat 6 Feb' : 'Today', S.plan ? 'Drafts for Monday due for review' : 'First weekly plan goes to Meera'],['Mon 8 Feb','First post goes out on LinkedIn'],['Fri 12 Feb','First weekly report to Meera']],
+    health:{approved:done.length+' of 4', edit:e===null?'n/a':e+'%', editNum:e, fixed:S.drafts.filter(d => d.redrafted).length, toFounder:S.drafts.filter(d => d.wentToFounder).length,
+      judge:'Calibrating: '+(S.plan?4:0)+' of 50 drafts scored, so a person reviews every post', cost:S.posts.length?'₹23':'n/a'},
+    learned:S.feedback.map(f => [f.post, f.why, f.before, f.after])};
+}
+const vm = () => vmFor(S.client);
+const L = () => S.client===LL;
+const paused = id => !!S.pause[id];
+
+/* ---------- rendering ---------- */
+const ST = {review:['Needs review','warn'], founder:['With Meera','blue'], approved:['Approved','ok'], published:['Published','ok'], rejected:['Rejected','']};
+const badge = d => `<span class="b ${ST[d.status][1]}">${ST[d.status][0]}</span>`;
+const sbadge = s => `<span class="b ${/Published|Approved|booked|held|link sent/i.test(s)?'ok':/founder|Sent to/i.test(s)?'blue':/review|person/i.test(s)?'warn':''}">${esc(s)}</span>`;
+const bar = (v, mx) => `<div class="t"><i style="width:${Math.max(1.5, mx ? 100*Math.log10(v+1)/Math.log10(mx+1) : 0)}%"></i></div>`;
+const short = (t, n) => t.length > n ? t.slice(0, n).trim()+'…' : t;
+const mainFmt = v => fmt(v.main);
+const baseTxt = v => fmt(v.base)+' '+(v.base===1 ? v.g.unit1 : v.g.unit);
+
+function rDash(){
+  const v = vm(), live = L();
+  $('#dashT').textContent = v.name; $('#dashP').textContent = v.owner+' · '+v.campaign+' · '+v.dates; $('#dashGoal').textContent = 'Goal: '+v.g.tag.toLowerCase();
+  const steps = [['Onboarding call',true,'onboarding'],['Campaign brief',S.briefDone,'brief'],['Plan approved by Meera',S.plan,'plan'],['First posts live',S.posts.length>0,'review'],['First qualified lead',S.leads.some(isQual),'leads']];
+  const nDone = steps.filter(s => s[1]).length, nowI = steps.findIndex(s => !s[1]);
+  $('#gs').style.display = live && nDone < steps.length ? '' : 'none';
+  $('#gs').innerHTML = `<div class="hd"><h2>Getting Ledgerline live</h2><span class="mute sm">${nDone} of ${steps.length} done</span></div><div class="steps">${steps.map((s,i) => `<a class="st ${s[1]?'done':i===nowI?'now':''}" href="#${s[2]}"><i>${s[1]?'✓':i+1}</i>${esc(s[0])}</a>`).join('')}</div>`;
+  const tw = v.time > 15;
+  $('#kpis').innerHTML = [[v.g.metric, mainFmt(v), 'baseline '+baseTxt(v), v.main>0 && v.main>=v.base ? 'g' : ''],
+    ['Posts live', v.posts, v.since ? 'since '+v.since : (v.posts ? 'first went out on 8 Feb' : 'first goes out on 8 Feb')],
+    ['Awaiting review', v.review, v.review ? 'about '+v.review*10+' min of review' : 'queue is clear'],
+    ['Founder time', v.time+' min', tw ? 'this week, over the 15-minute target' : 'this week, target under 15', tw ? 'w' : '']].map(k => `<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b><small class="${k[3]||''}">${esc(k[2])}</small></div>`).join('');
+  const mx = v.funnel[0][1];
+  $('#funT').textContent = v.g.funT;
+  $('#funnel').innerHTML = mx ? v.funnel.map((r,i) => `<div class="r"><span>${esc(r[0])}</span>${bar(r[1],mx)}<span class="v">${fmt(r[1])}</span>${i && v.funnel[i-1][1] ? `<span class="pc">${Math.round(100*r[1]/v.funnel[i-1][1])}% of the step above</span>` : ''}</div>`).join('') + '<p class="mute sm" style="margin:8px 0 0">Bars use a log scale so the small steps stay visible. Reach and engagement come from LinkedIn once it approves analytics access; we count clicks and form responses ourselves.</p>'
+    : `<div class="empty"><h3>${v.posts ? 'Posts are live' : 'No posts live yet'}</h3><p>${v.posts ? 'Reach, clicks and form responses appear here as they come in.' : 'The funnel fills in once the first posts go out.'}</p></div>`;
+  $('#att').innerHTML = (v.att.length ? v.att : [['All caught up for this week','reports']]).map(x => `<li><span>${esc(x[0])}</span><a href="#${x[1]}">Open</a></li>`).join('');
+  $('#up').innerHTML = v.upcoming.map(x => `<li><span>${esc(x[0])}</span><span>${esc(x[1])}</span></li>`).join('');
+}
+function rClients(){
+  const all = [vmFor(LL), ...ORDER.map(id => X[id])];
+  const rev = all.reduce((a,v) => a + v.review, 0), waits = all.reduce((a,v) => a + (v.planState==='Waiting'?1:0) + v.withFounder, 0);
+  const edits = all.map(v => v.health.editNum).filter(x => x !== null && x !== undefined), avg = Math.round(edits.reduce((a,b) => a+b, 0) / edits.length);
+  const live = all.filter(v => v.posts > 0).length;
+  $('#pkpis').innerHTML = [['Clients live', live, live<12 ? 'of 12. Ledgerline is onboarding' : 'of 12. Every client is posting'],['Drafts awaiting review', rev, 'about '+(Math.round(rev*10/6)/10)+' h at 10 min each'],['Waiting on founders', waits, 'plans and sensitive posts'],['Average edit rate', avg+'%', 'lower means drafts already sound right']]
+    .map(k => `<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join('');
+  const pill = s => `<span class="b ${s==='Approved'?'ok':s==='Waiting'?'warn':''}">${s}</span>`;
+  $('#clientTbl tbody').innerHTML = all.map(v => `<tr class="cl" data-client="${v.id}" tabindex="0" aria-label="Open ${esc(v.name)}"><td data-l="Client"><div class="who"><span class="av">${v.init}</span><div><b>${esc(v.name)}</b><span class="mute sm">${esc(v.owner)} · ${esc(v.g.tag)} · ${v.since ? 'since '+esc(v.since) : '<span class="new">new this week</span>'}</span></div></div></td><td data-l="Next week's plan">${pill(v.planState)}</td><td data-l="In review" class="n">${v.review}</td><td data-l="Results, 30 days" class="n"><b>${v.posts ? mainFmt(v) : '–'}</b> <span class="mute sm">${v.posts ? esc(v.g.short) : 'starts 8 Feb'}</span></td><td data-l="Edit rate" class="n">${esc(v.health.edit)}</td></tr>`).join('');
+}
+const fileBadge = f => f[2]==='voice' ? '<span class="b">Voice examples</span>' : '<span class="b blue">In knowledge base</span>';
+function rOnboarding(){
+  const live = L(), v = vm();
+  $('#obForm').style.display = live ? '' : 'none'; $('#obSummary').style.display = live ? 'none' : '';
+  if (live){
+    $('#obP').textContent = 'Captured by Asha, our strategist, on a 45-minute call with Meera today. The founder fills in nothing.';
+    document.querySelectorAll('[data-ob]').forEach(el => { if (document.activeElement !== el) el.value = S.ob[el.dataset.ob] ?? ''; });
+    $('#files').innerHTML = S.files.map(f => `<li><div><b>${esc(f[0])}</b><div class="mute sm">${esc(f[1])}</div></div>${fileBadge(f)}</li>`).join('');
+    $('#obState').innerHTML = S.briefDone ? '<span class="b ok">Brief generated</span>' : '<span class="b warn">Call done · brief not generated</span>';
+    $('#genBrief').textContent = S.briefDone ? 'Update campaign brief' : 'Generate campaign brief';
+    return;
+  }
+  const s = v.spec;
+  $('#obP').textContent = v.first+'\'s onboarding call was on '+v.since+'. This is what our team captured.';
+  $('#obState').innerHTML = '<span class="b ok">Onboarded</span>';
+  $('#obSummary').innerHTML = `<div class="ro">Read-only sample. Editing is open on Ledgerline in this demo.</div><div class="ob"><div class="card"><h2>The call: six questions</h2><dl>
+    <dt>1. Goal</dt><dd>${esc(v.goal)}</dd><dt>2. Ideal reader</dt><dd>${esc(s.reader)}<div class="mute sm">Lead criteria: ${esc(s.crit)}</div></dd>
+    <dt>3. Offer</dt><dd>${esc(s.offer)}</dd><dt>4. Voice</dt><dd>${esc(s.voice)}<div class="mute sm">Never say: ${esc(s.never)}</div><div class="mute sm">${esc(v.first)} signs off on: ${esc(s.sens)}</div></dd>
+    <dt>5. Time</dt><dd>15 minutes a week, on WhatsApp</dd><dt>6. Baseline</dt><dd>${esc(baseTxt(v))}</dd></dl></div>
+    <div class="card"><h2>Then the inputs</h2><dl style="margin-bottom:16px"><dt>LinkedIn</dt><dd>${esc(v.links.li)}</dd><dt>Website</dt><dd>${esc(v.links.web)}</dd><dt>Instagram</dt><dd>${esc(v.links.ig)}</dd></dl>
+    <h2>Files</h2><ul class="files">${v.files.map(f => `<li><div><b>${esc(f[0])}</b><div class="mute sm">${esc(f[1])}</div></div>${fileBadge(f)}</li>`).join('')}</ul></div></div>`;
+}
+function rBrief(){
+  const live = L(), v = vm();
+  if (live && !S.briefDone){ $('#briefP').textContent = 'Generated from the onboarding call and files'; $('#briefB').innerHTML = ''; $('#briefBody').innerHTML = '<div class="card empty"><h3>No brief yet</h3><p>The brief is generated from the onboarding inputs, then checked by our strategist.</p><a href="#onboarding"><button class="pri" tabindex="-1">Go to onboarding</button></a></div>'; return; }
+  const o = live ? S.ob : v.spec, kb = live ? KB : v.kb;
+  $('#briefP').textContent = v.campaign+' · '+v.dates; $('#briefB').innerHTML = '<span class="b ok">Active</span>';
+  const crit = live ? `<dt>Roles</dt><dd>${esc(o.roles)}</dd><dt>Industry</dt><dd>${esc(o.ind)}</dd><dt>Company size</dt><dd>${fmt(+o.min||0)} to ${fmt(+o.max||0)} staff</dd>` : `<dt>Criteria</dt><dd>${esc(o.crit)}</dd>`;
+  const base = live ? `${fmt(+o.base||0)} inbound leads a month · ${fmt(+o.followers||0)} followers · ${esc(o.eng)}` : esc(baseTxt(v));
+  $('#briefBody').innerHTML = `<div class="hint">Every post, the form and, from phase 3, follow-up emails come from this one brief, so they never tell different stories. Drafted by AI from the onboarding call and files, then checked by our strategist.</div>
+  <div class="g2b"><div class="card"><h2>The brief</h2><dl><dt>Goal</dt><dd>${esc(v.g.metric)}</dd><dt>Audience</dt><dd>${esc(o.reader)}</dd><dt>Offer</dt><dd>${esc(o.offer)}</dd><dt>Call to action</dt><dd>${esc(live ? o.cta : 'Through the form linked from every post')}</dd><dt>Key message</dt><dd>${esc(live ? 'A slow close is a waiting problem, not a people problem' : o.msg)}</dd><dt>Channel</dt><dd>LinkedIn, ${esc(v.first)}'s profile</dd><dt>Dates</dt><dd>${esc(v.dates)}</dd><dt>Form</dt><dd>tally.so/r/${esc(slug(v.name.split(' ')[0]))} <span class="mute">· hidden field post_id</span></dd></dl></div>
+  <div class="card"><h2>Rules every draft follows</h2><dl><dt>Voice</dt><dd>${esc(o.voice)}</dd>${live ? `<dt>Posts she admires</dt><dd>${esc(o.admire)}</dd>` : ''}<dt>Never say</dt><dd>${esc(o.never)}</dd><dt>${esc(v.first)} signs off on</dt><dd>${esc(o.sens)}</dd><dt>Founder time</dt><dd>${esc(live ? o.time : '15 minutes')} a week, on WhatsApp</dd><dt>Baseline</dt><dd>${base}</dd></dl></div></div>
+  <div class="g2b" style="margin-top:18px"><div class="card"><h2>Ideal customer, used to score every lead</h2><dl>${crit}</dl></div>
+  <div class="card"><h2>Fact sheet: the only source of numbers</h2><ul class="kb">${kb.map(k => `<li><span>${esc(k[0])}</span><span class="mute">${esc(k[1])}</span></li>`).join('')}</ul><p class="mute sm" style="margin:10px 0 0">Each fact links to its source file, and the founder confirms the sheet before the first post. A number that is not here fails the fact check.</p></div></div>`;
+}
+function rPlan(){
+  const v = vm();
+  if (!L()){
+    $('#planP').textContent = 'This week, 1 to 5 Feb · LinkedIn';
+    $('#planB').innerHTML = v.withFounder ? `<span class="b blue">${v.withFounder} with ${esc(v.first)}</span>` : '<span class="b ok">On track</span>';
+    $('#planBody').innerHTML = '<div class="plan">'+v.plan.map(p => `<div class="topic"><span class="day">${esc(p.day)} · ${esc(p.src)}</span><h3>${esc(p.title)}</h3><div class="bs">${sbadge(p.status==='With founder'?'With '+v.first:p.status)}</div></div>`).join('')+'</div>'
+      + `<div class="nxt">${v.planState==='Approved' ? OK.replace('<svg','<svg width="18" height="18"')+`<span>Next week's plan: approved by ${esc(v.first)} on WhatsApp on Monday.</span>` : NO.replace('<svg','<svg width="18" height="18"')+`<span>Next week's plan: sent to ${esc(v.first)} on Monday, not approved yet.</span>`}</div>`;
+    return;
+  }
+  $('#planP').textContent = 'Next week, 8 to 12 Feb · LinkedIn';
+  if (!S.briefDone){ $('#planB').innerHTML = ''; $('#planBody').innerHTML = '<div class="card empty"><h3>No plan yet</h3><p>The weekly plan is drafted from the campaign brief and sent to Meera on WhatsApp.</p><a href="#onboarding"><button class="pri" tabindex="-1">Start from onboarding</button></a></div>'; return; }
+  $('#planB').innerHTML = S.plan ? '<span class="b ok">Approved by Meera on WhatsApp</span>' : '<span class="b warn">Waiting for Meera on WhatsApp</span>';
+  $('#planBody').innerHTML = '<div class="hint">Topics come from the goal and the knowledge base, plus a LinkedIn trend only when it serves the goal. Meera approves the whole week with one tap.</div><div class="plan">'+S.drafts.map(d => `<div class="topic"><span class="day">${esc(d.day)} · ${esc(d.src)}</span><h3>${esc(d.title)}</h3><div class="bs">${sens(d.first) ? '<span class="b blue">Meera signs off</span>' : ''}${S.plan ? badge(d) : ''}</div></div>`).join('')+'</div>';
+}
+function ckHTML(d){ return '<b>Checks on the current text</b>' + checks(d.text).map(c => `<div class="c">${c.ok?OK:NO}<div><b>${esc(c.name)}</b> <em>· ${esc(c.how)}</em><span>${esc(c.info)}</span></div></div>`).join(''); }
+function trHTML(d){
+  const t = d.trail; if (!t) return '';
+  if (t.kind==='ok') return `<div class="trl ok">${OK}<span>Passed all four checks on the first draft.</span></div>`;
+  const first = `<details class="fd"><summary>See the first draft</summary><div>${esc(d.first)}</div></details>`;
+  if (t.kind==='fix') return `<div class="trl fix">${REDO}<div><span>The first draft failed <b>${esc(t.f1.join(', '))}</b>, so it was redrafted automatically. It passes now.</span>${first}</div></div>`;
+  const fixed = passes(d) && d.text!==d.aiText;
+  return `<div class="trl ${fixed?'fix':'warn'}">${fixed?OK:NO}<div><span>${fixed ? 'Fixed by a person after failing <b>'+esc(t.f2.join(', '))+'</b> twice. Pick a reason below so the voice guide learns.' : 'Failed <b>'+esc(t.f2.join(', '))+'</b> again after one automatic redraft, so it needs a person. Edit the flagged words in the text.'}</span>${first}</div></div>`;
+}
+function ftHTML(d){
+  if (d.status==='published') return `<span class="b ok">Live as ${d.postId}</span><span class="lnk">Form link: tally.so/r/ledgerline?post_id=${d.postId}</span>`;
+  if (d.status==='rejected') return '<span class="mute sm">Rejected and added to the test set.</span>';
+  if (d.status==='founder') return '<span class="mute sm">Waiting for Meera\'s OK on WhatsApp.</span>';
+  if (d.status==='approved') return `<button class="pri" data-act="publish" data-id="${d.id}" ${paused(LL)?'disabled':''}>Publish to LinkedIn</button><span class="mute sm">${paused(LL) ? 'Posting is paused' : 'Goes out '+esc(d.day)+' with its own tracked form link'}</span>`;
+  const p = passes(d), edited = d.text!==d.aiText, s = sens(d.text);
+  const why = edited ? `<label class="why">Reason for edit <select data-why="${d.id}">${['Off-voice','Fact fix','Too formal','Too long','Other'].map(o => `<option ${d.why===o?'selected':''}>${o}</option>`).join('')}</select></label>` : '';
+  const main = s ? `<button class="pri" data-act="toFounder" data-id="${d.id}" ${p?'':'disabled'}>Send to Meera</button>` : `<button class="pri" data-act="approve" data-id="${d.id}" ${p?'':'disabled'}>Approve</button>`;
+  return `${main}${why}<button data-act="reject" data-id="${d.id}">Reject</button><span class="mute sm">${p ? (s ? 'Sensitive: Meera approves it on WhatsApp' : 'Routine: our team approves it') : 'Resolve the flagged checks first'}</span>`;
+}
+function rReview(){
+  const v = vm();
+  $('#navQ').textContent = v.review || '';
+  if (!L()){
+    $('#drafts').innerHTML = '<div class="ro">Read-only sample. The interactive review flow runs on Ledgerline in this demo.</div>' + v.plan.map(p => `<article class="dr"><header><div><div class="mute sm">${esc(p.day)} · ${esc(p.src)}</div><h3>${esc(p.title)}</h3></div>${sbadge(p.status==='With founder'?'With '+v.first:p.status)}</header></article>`).join('');
+    return;
+  }
+  if (!S.plan){ $('#drafts').innerHTML = `<div class="card empty"><h3>No drafts yet</h3><p>${S.briefDone ? 'Drafting starts when Meera approves the weekly plan on WhatsApp.' : 'Generate the campaign brief first. The plan and the drafts follow from it.'}</p></div>`; return; }
+  $('#drafts').innerHTML = S.drafts.map(d => `<article class="dr"><header><div><div class="mute sm">Posts ${esc(d.day)} · review by ${esc(d.due)} · ${esc(d.src)}</div><h3>${esc(d.title)}</h3></div><div class="bs">${sens(d.text) && d.status!=='published' ? '<span class="b blue">Sensitive</span>' : ''}${badge(d)}</div></header>
+  <div id="tr-${d.id}">${trHTML(d)}</div>
+  <div class="in"><textarea data-d="${d.id}" aria-label="Draft text for ${esc(d.title)}" ${d.status==='review'?'':'readonly'}>${esc(d.text)}</textarea><div class="ck" id="ck-${d.id}">${ckHTML(d)}</div></div><footer id="ft-${d.id}">${ftHTML(d)}</footer></article>`).join('');
+}
+function rLeads(){
+  const v = vm(), live = L();
+  $('#navLeads').textContent = v.g.page; $('#leadT').textContent = v.g.page;
+  $('#leadP').textContent = 'Every form response arrives tagged with the post that brought it in, and is logged to the client\'s CRM or lead sheet.';
+  $('#sim').style.display = live ? '' : 'none';
+  const fitBar = f => `<span class="fit" aria-label="${f} of 3">${[0,1,2].map(k => `<i class="${k<f?'y':''}"></i>`).join('')}</span><div class="mute sm">${f} of 3</div>`;
+  if (!live){
+    $('#leadTbl tbody').innerHTML = v.leads.map(l => `<tr><td data-l="Person"><b>${esc(l.name)}</b><div class="mute sm">${esc(l.role)}</div></td><td data-l="Company">${esc(l.co)}<div class="mute sm">${esc(l.det)}</div></td><td data-l="Source post"><span class="b blue">${esc(l.post)}</span></td><td data-l="Fit">${fitBar(l.fit)}</td><td data-l="Status">${sbadge(l.status)}</td></tr>`).join('');
+    $('#fitNote').textContent = 'Fit is scored against the criteria from '+v.first+'\'s onboarding: '+v.spec.crit+'. 3 of 3 goes straight to '+v.first+', 2 of 3 waits for a person, the rest is logged.';
+    return;
+  }
+  $('#leadTbl tbody').innerHTML = S.leads.length ? S.leads.map((l,i) => { const p = S.posts.find(x => x.id===l.post);
+    const st = l.status==='Needs a person' ? `<div class="acts"><button data-act="leadYes" data-id="${i}">Qualify</button><button data-act="leadNo" data-id="${i}">Not a fit</button></div>` : sbadge(l.status) + (l.mins ? `<div class="mute sm">sent in ${l.mins} min</div>` : '');
+    return `<tr><td data-l="Person"><b>${esc(l.name)}</b><div class="mute sm">${esc(l.role)}</div></td><td data-l="Company">${esc(l.co)}<div class="mute sm">${esc(l.ind)} · ${fmt(l.size)} staff</div></td><td data-l="Source post"><span class="b blue">${esc(l.post)}</span><div class="mute sm">${esc(p ? short(p.title, 34) : '')}</div></td><td data-l="Fit">${fitBar(l.fit)}</td><td data-l="Status">${st}</td></tr>`; }).join('')
+    : `<tr><td colspan="5" class="mute" style="text-align:center;padding:28px">${S.posts.length ? 'No responses yet. Simulate one.' : 'No leads yet. Leads arrive once posts are live.'}</td></tr>`;
+  $('#sim').disabled = !S.posts.length || S.pool >= POOL.length;
+  $('#sim').textContent = S.pool >= POOL.length ? 'All sample responses used' : 'Simulate a form response';
+  $('#fitNote').textContent = 'Fit is scored on role, industry and company size against the criteria from onboarding. 3 of 3 goes straight to Meera on WhatsApp, 2 of 3 waits for a person, the rest is logged. Change the criteria on the Onboarding page and new responses score differently.';
+}
+function rReports(){
+  const v = vm();
+  $('#repT').textContent = mainFmt(v)+' '+v.g.short+' so far';
+  $('#repP').textContent = v.campaign+' · against a baseline of '+baseTxt(v);
+  $('#byT').textContent = v.g.metric+' by post';
+  const top = Math.max(1, ...v.byPost.map(x => x[2]));
+  $('#byPost').innerHTML = v.byPost.length ? v.byPost.map(x => `<div class="r"><span><b>${esc(x[0])}</b><div class="mute sm">${esc(x[1])}</div></span><div class="t"><i style="width:${x[2] ? 100*x[2]/top : 1.5}%"></i></div><span class="v">${fmt(x[2])}</span></div>`).join('') : '<p class="mute">No posts live yet.</p>';
+  const h = v.health;
+  $('#health').innerHTML = `<dt>Approved this week</dt><dd>${esc(h.approved)}</dd><dt>Edited by a person</dt><dd>${esc(h.edit)}</dd><dt>Redrafted after a check</dt><dd>${esc(h.fixed)}</dd><dt>Sent to the founder</dt><dd>${esc(h.toFounder)}</dd><dt>Judge agrees with reviewer</dt><dd>${esc(h.judge)}</dd><dt>AI cost per approved post</dt><dd>${esc(h.cost)}</dd><dt>Founder time</dt><dd>${esc(v.time)} min this week</dd>`;
+  $('#learnTbl tbody').innerHTML = v.learned.length ? v.learned.map(f => `<tr><td>${esc(f[0])}</td><td><span class="b">${esc(f[1])}</span></td><td class="mute">${esc(short(f[2], 90))}</td><td>${esc(short(f[3], 90))}</td></tr>`).join('') : '<tr><td colspan="4" class="mute" style="text-align:center;padding:20px">No edits yet.</td></tr>';
+}
+function rLog(){
+  const id = S.client, mine = S.log.filter(l => l.c===id).map(l => [l.t, l.who, l.what]);
+  const rows = id===LL ? mine : [...mine, ...X[id].log];
+  $('#logTbl tbody').innerHTML = rows.map(l => `<tr><td class="n mute">${esc(l[0])}</td><td><b>${esc(l[1])}</b></td><td>${esc(l[2])}</td></tr>`).join('');
+}
+function msgHTML(m, i, live){
+  if (m.day) return `<div class="dayc">${esc(m.day)}</div>`;
+  const body = m.doc ? `<div class="doc">${PDF}<div><b>${esc(m.doc.name)}</b><small>${esc(m.doc.meta)}</small></div></div>` : esc(m.text);
+  const btns = m.btns && m.btns.length && !m.done ? `<div class="bt">${m.btns.map(b => live ? `<button data-act="${b.act}" data-id="${esc(b.id||'')}" data-msg="${i}">${esc(b.label)}</button>` : `<span>${esc(b.label)}</span>`).join('')}</div>` : '';
+  return `<div class="m ${m.me?'o':''}">${body}<div class="tm">${esc(m.t)}${m.me?TICKS:''}</div>${btns}</div>`;
+}
+function rChat(){
+  const live = L(), v = vm();
+  $('#whName').textContent = 'Growth OS for '+v.name; $('#cap').textContent = 'What '+v.first+' sees on WhatsApp';
+  const box = $('#ms');
+  box.innerHTML = live ? '<div class="dayc">Today</div>' + S.chat.map((m,i) => msgHTML(m, i, true)).join('') : v.chat.map((m,i) => msgHTML(m, i, false)).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+const TOUR = [
+  {t:'12 clients, one review desk', p:'Every client\'s content, approvals and leads in one place. Follow a new client, Ledgerline, through its first week: press Next step, or click around yourself.', v:'clients'},
+  {t:'1. Onboarding: what the client wants', p:'One 45-minute call answers six questions: goal, ideal reader, offer, voice, time and baseline. Then profile links and files become the knowledge base. The founder fills in nothing.', v:'onboarding'},
+  {t:'2. One campaign brief from those inputs', p:'AI drafts the brief and our strategist checks it. Every post, the form and later emails come from it, and its rules drive the checks. Next week\'s plan goes to Meera on WhatsApp.', v:'brief', go(){ if (!S.briefDone) ACT.genBrief(); }},
+  {t:'3. The founder approves the week on WhatsApp', p:'Meera gets four post ideas in one message and approves them with one tap. That starts drafting.', v:'plan', go(){ if (!S.plan) ACT.approvePlan(); }},
+  {t:'4. Checks run before anyone reads a draft', p:'Three first drafts failed a check: an invented 45%, hype words, and a banned word with six hashtags. Each was redrafted automatically. One still fails, so it waits for a person.', v:'review'},
+  {t:'5. Review, route and publish', p:'Ravi fixes the flagged line and picks a reason, which is saved for learning. Routine posts are approved by our team, the two sensitive ones go to Meera first, and each post goes live with its own tracked form link.', v:'review', go(){ autoPublish(); }},
+  {t:'6. A week later: leads, tagged with their post', p:'Each form response carries the post ID. Fit is scored against the criteria from onboarding: 3 of 3 goes straight to Meera on WhatsApp, 2 of 3 waits for a person, the rest is logged.', v:'leads', go(){ simAll(); }},
+  {t:'7. What the client pays for', p:'Qualified leads against the baseline, the funnel from post to sales call, and Meera\'s time this week. Reports shows which post brought in each lead.', v:'dashboard', go(){ const l = S.leads.find(x => x.status==='Sent to Meera'); if (l) ACT.book(l.name); }}
+];
+function autoPublish(){
+  mute = true;
+  if (!S.briefDone) ACT.genBrief(); if (!S.plan) ACT.approvePlan();
+  S.drafts.forEach(d => {
+    if (d.status!=='review') return;
+    if (!passes(d) && d.human){ d.text = d.human; d.why = 'Off-voice'; }
+    if (!passes(d)) return;
+    if (sens(d.text)){ ACT.toFounder(d.id); ACT.founderYes(d.id); } else ACT.approve(d.id);
+  });
+  if (!paused(LL)) S.drafts.forEach(d => { if (d.status==='approved') ACT.publish(d.id); });
+  mute = false;
+  const n = S.posts.length, f = S.drafts.filter(d => d.wentToFounder).length;
+  toast(paused(LL) ? 'Posts approved, but nothing went out: posting is paused.' : n+' posts live. Meera signed off the '+f+' sensitive ones on WhatsApp.');
+}
+function simAll(){
+  mute = true; if (!S.posts.length) autoPublish(); mute = true;
+  const got = []; while (S.pool < POOL.length && S.posts.length){ const l = ACT.simLead(); if (l) got.push(l); }
+  mute = false;
+  if (got.length) toast(got.length+' form responses: '+got.filter(l => l.fit===3).length+' qualified, '+got.filter(l => l.fit===2).length+' borderline, '+got.filter(l => l.fit<2).length+' not a fit.');
+}
+function syncTour(){ let s = 0; if (S.briefDone) s = 2; if (S.plan) s = 4; if (S.posts.length) s = 5; if (S.leads.length) s = 6; if (S.step < s) S.step = s; }
+function rTour(){
+  const s = TOUR[S.step], away = !L() && view!=='clients';
+  $('#dots').innerHTML = TOUR.map((_,i) => `<i class="${i<=S.step?'on':''}"></i>`).join('');
+  $('#tourT').textContent = away ? 'You are looking at '+vm().name : s.t;
+  $('#tourP').textContent = away ? 'The guided tour follows Ledgerline, a new client. Press Next step to switch back and carry on from step '+(S.step+1)+'.' : s.p;
+  $('#tBack').disabled = S.step===0;
+  $('#tNext').textContent = S.step===TOUR.length-1 ? 'Restart tour' : 'Next step';
+}
+function render(){
+  const v = vm();
+  document.body.classList.toggle('paused', paused(S.client));
+  $('#pausebar').textContent = 'Posting is paused for '+v.name+'. Nothing publishes or goes out until someone turns it back on.';
+  $('#kill').checked = paused(S.client); $('#clientSel').value = S.client;
+  $('#grp').textContent = v.name; $('#grpAv').textContent = v.init;
+  $('#crumbC').textContent = view==='clients' ? 'Growth OS' : v.name;
+  rDash(); rClients(); rOnboarding(); rBrief(); rPlan(); rReview(); rLeads(); rReports(); rLog(); rChat(); rTour();
+}
+
+function saveEdit(d){ if (d.text!==d.aiText){ d.edited = true; S.feedback.unshift({post:d.title, why:d.why, before:d.aiText, after:d.text}); } }
+const planMsg = () => 'Hi Meera, here\'s next week\'s plan (4 posts):\n\n'+TOPICS.map(t => t.day.split(' ')[0]+' · '+t.title).join('\n')+'\n\nThe customer story and the GST post will come back to you before they go out. Approve all four?';
+const ACT = {
+  genBrief(){ const first = !S.briefDone; S.briefDone = true; log('AI','Drafted the campaign brief from the onboarding inputs'); log('Asha Pillai, strategist','Checked and activated the brief');
+    if (first){ log('System','Sent next week\'s plan to Meera on WhatsApp'); say(false, planMsg(), [{label:'Approve plan', act:'approvePlan'},{label:'Suggest a change', act:'changePlan'}]); toast('Campaign brief ready. Next week\'s plan has gone to Meera on WhatsApp.','plan','See the plan'); }
+    else toast('Brief updated from the latest onboarding inputs.'); },
+  approvePlan(){ if (S.plan) return; closeBtns('approvePlan'); closeBtns('changePlan'); S.plan = true; S.founderMin += 2; say(true,'Approved'); log('Meera (WhatsApp)','Approved next week\'s plan'); log('AI','Drafted 4 posts from the brief, voice guide and knowledge base'); draftAll();
+    const r = S.drafts.filter(d => d.redrafted).length, p = S.drafts.filter(d => d.needsPerson).length;
+    toast('Meera approved the plan. 4 drafts are in review: '+r+' redrafted after failing a check, '+p+' still need'+(p===1?'s':'')+' a person.','review','Open review queue'); },
+  changePlan(){ closeBtns('changePlan'); say(true,'Can we swap the GST one for a customer story?'); say(false,'Noted. Asha will look at that topic today. Approve the plan for now so drafting can start?',[{label:'Approve plan', act:'approvePlan'}]); log('Meera (WhatsApp)','Asked to change one topic'); toast('Meera asked for a change. Asha, the strategist, follows up today.'); },
+  approve(id){ const d = D(id); saveEdit(d); d.status = 'approved'; log('Ravi Kumar','Approved "'+d.title+'"'+(d.edited ? ' with edits ('+d.why+')' : '')); toast('Approved. "'+d.title+'" is ready to publish.'); },
+  toFounder(id){ const d = D(id); saveEdit(d); d.status = 'founder'; d.wentToFounder = true; log('Ravi Kumar','Sent sensitive post "'+d.title+'" to Meera'+(d.edited ? ' with edits ('+d.why+')' : ''));
+    say(false,'Needs your OK before it goes out ('+(has(d.text,'Sundaram Castings') ? 'it names a customer' : 'it covers a tax rule')+'):\n\n“'+short(d.text, 150)+'”',[{label:'Approve', act:'founderYes', id},{label:'Hold', act:'founderHold', id}]); toast('Sent to Meera on WhatsApp for sign-off.'); },
+  founderYes(id){ closeBtns('founderYes', id); const d = D(id); d.status = 'approved'; S.founderMin += 1; say(true,'Looks good, go ahead'); log('Meera (WhatsApp)','Approved "'+d.title+'"'); toast('Meera approved "'+d.title+'". It is ready to publish.','review','Open review queue'); },
+  founderHold(id){ closeBtns('founderYes', id); const d = D(id); d.status = 'review'; S.founderMin += 1; say(true,'Hold this one for now'); log('Meera (WhatsApp)','Held "'+d.title+'"'); toast('Meera put "'+d.title+'" on hold. It is back in the review queue.','review','Open review queue'); },
+  reject(id){ const d = D(id); d.status = 'rejected'; S.feedback.unshift({post:d.title, why:'Rejected', before:d.text, after:'Not published'}); log('Ravi Kumar','Rejected "'+d.title+'" and added it to the test set'); toast('Rejected. The draft joins the test set so the same mistake is caught next time.'); },
+  publish(id){ if (paused(LL)) return; const d = D(id); d.postId = 'LL-'+(S.nextPost++); d.status = 'published'; S.posts.push({id:d.postId, title:d.title, date:d.date, reach:0, engaged:0, clicks:0}); log('System','Published '+d.postId+' to LinkedIn with form link ?post_id='+d.postId); toast('Scheduled on LinkedIn as '+d.postId+' with its own tracked form link.'); },
+  simLead(){ if (S.pool >= POOL.length || !S.posts.length) return null;
+    S.posts.forEach((p,i) => { if (!p.reach){ const m = METRICS[i % 4]; p.reach = m[0]; p.engaged = m[1]; p.clicks = m[2]; } });
+    const b = POOL[S.pool++], p = S.posts[S.pool % S.posts.length], l = {...b, post:p.id}; l.fit = fit(l);
+    if (l.fit===3){ l.status = 'Sent to Meera'; l.mins = 2 + S.pool; say(false,'New qualified lead: '+l.name+' ('+l.role+', '+l.co+', '+fmt(l.size)+' staff) responded to your post '+l.post.replace('-','‑')+'.'+(l.msg ? '\n\n“'+l.msg+'”' : ''),[{label:'Send my call link', act:'book', id:l.name}]); }
+    else l.status = l.fit===2 ? 'Needs a person' : 'Not a fit';
+    S.leads.push(l); log('Tally form','Response from '+l.name+', tagged '+l.post+', fit '+l.fit+' of 3');
+    toast(l.fit===3 ? 'New qualified lead from '+l.post+'. Sent to Meera on WhatsApp.' : l.fit===2 ? 'Borderline response from '+l.post+'. Waiting for a person to check.' : 'Response from '+l.post+' logged as not a fit.');
+    return l; },
+  leadYes(i){ const l = S.leads[+i]; l.status = 'Sent to Meera'; l.mins = 18; say(false,'Qualified after a check by our team: '+l.name+' ('+l.role+', '+l.co+') from your post '+l.post.replace('-','‑')+'.',[{label:'Send my call link', act:'book', id:l.name}]); log('Ravi Kumar','Qualified '+l.name+' after review'); toast(l.name+' qualified and sent to Meera on WhatsApp.'); },
+  leadNo(i){ const l = S.leads[+i]; l.status = 'Not a fit'; log('Ravi Kumar','Marked '+l.name+' as not a fit'); },
+  book(name){ closeBtns('book', name); const l = S.leads.find(x => x.name===name); if (l) l.status = 'Call link sent'; S.founderMin += 1; say(true,'Yes, send it'); log('Our team','Sent Meera\'s call link to '+name); toast('Meera\'s call link sent to '+name+'.'); }
+};
+
+/* ---------- events ---------- */
+function goView(v){ if (location.hash === '#'+v) route(); else location.hash = '#'+v; }
+function openClient(id){ S.client = id; render(); goView('dashboard'); }
+$('#clientSel').innerHTML = [vmFor(LL), ...ORDER.map(id => X[id])].map(v => `<option value="${v.id}">${esc(v.name)} · ${esc(v.owner)}</option>`).join('');
+document.addEventListener('click', e => {
+  if (document.body.classList.contains('menu') && !e.target.closest('#nav') && !e.target.closest('#menuBtn')) closeMenu();
+  const row = e.target.closest('tr[data-client]'); if (row){ openClient(row.dataset.client); return; }
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const act = b.dataset.act, inPhone = !!b.closest('#ms');
+  if (b.dataset.msg) S.chat[+b.dataset.msg].done = true;
+  ACT[act](b.dataset.id);
+  if (L()) syncTour();
+  render();
+  if (act==='approvePlan' && inPhone) goView('review');
+});
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') closeMenu();
+  const row = e.target.closest && e.target.closest('tr[data-client]'); if (row && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); openClient(row.dataset.client); }
+});
+document.addEventListener('input', e => {
+  const t = e.target.closest('textarea[data-d]');
+  if (t){ const d = D(t.dataset.d); d.text = t.value; $('#ck-'+d.id).innerHTML = ckHTML(d); $('#ft-'+d.id).innerHTML = ftHTML(d); $('#tr-'+d.id).innerHTML = trHTML(d); return; }
+  const o = e.target.closest('[data-ob]'); if (o && L()) S.ob[o.dataset.ob] = o.value;
+});
+document.addEventListener('change', e => {
+  const w = e.target.closest('select[data-why]'); if (w){ D(w.dataset.why).why = w.value; return; }
+  const o = e.target.closest('[data-ob]'); if (o && L()){ const lab = document.querySelector('label[for="'+o.id+'"]'); log('Ravi Kumar','Updated onboarding: '+(lab ? lab.textContent : o.dataset.ob)); render(); }
+});
+$('#ob-file').addEventListener('change', e => { const fs = [...e.target.files]; fs.forEach(f => { const voice = /^shares\.csv$/i.test(f.name); S.files.push([f.name, 'Uploaded by Ravi Kumar', voice ? 'voice' : 'kb']); log('Ravi Kumar','Uploaded '+f.name+(voice ? ' as voice examples' : ' to the knowledge base')); }); e.target.value = ''; render(); if (fs.length) toast('Added. Documents go to the knowledge base; a LinkedIn posts export becomes voice examples.'); });
+$('#genBrief').addEventListener('click', () => { ACT.genBrief(); syncTour(); render(); goView('brief'); });
+$('#clientSel').addEventListener('change', e => { S.client = e.target.value; render(); if (view==='clients') goView('dashboard'); else route(); });
+$('#kill').addEventListener('change', e => { const id = S.client, v = vmFor(id); S.pause[id] = e.target.checked; log('Ravi Kumar', (S.pause[id] ? 'Paused' : 'Resumed')+' all posting for '+v.name, id);
+  if (id===LL) say(false, S.pause[id] ? 'Posting is paused for Ledgerline. Nothing goes out until it is turned back on.' : 'Posting has resumed for Ledgerline.');
+  render(); toast(S.pause[id] ? 'Posting paused for '+v.name+'. Nothing publishes until it is turned back on.' : 'Posting resumed for '+v.name+'.'); });
+$('#sim').addEventListener('click', () => { ACT.simLead(); syncTour(); render(); });
+$('#reset').addEventListener('click', () => { S = fresh(); seedChat(); render(); goView('clients'); });
+$('#toastA').addEventListener('click', () => $('#toast').classList.remove('on'));
+function closeMenu(){ document.body.classList.remove('menu'); $('#menuBtn').setAttribute('aria-expanded','false'); }
+$('#menuBtn').addEventListener('click', () => { const on = document.body.classList.toggle('menu'); $('#menuBtn').setAttribute('aria-expanded', String(on)); });
+document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', closeMenu));
+$('#tourHide').addEventListener('click', () => document.body.classList.add('notour'));
+$('#tourShow').addEventListener('click', () => document.body.classList.remove('notour'));
+$('#tNext').addEventListener('click', () => {
+  if (S.step===TOUR.length-1){ S = fresh(); seedChat(); }
+  else { S.step++; S.client = LL; const s = TOUR[S.step]; if (s.go) s.go(); }
+  render(); goView(TOUR[S.step].v);
+});
+$('#tBack').addEventListener('click', () => { if (S.step > 0){ S.step--; S.client = LL; render(); goView(TOUR[S.step].v); } });
+
+const V = ['clients','dashboard','onboarding','brief','plan','review','leads','reports','log'];
+const NAMES = {clients:'All clients', dashboard:'Dashboard', onboarding:'Onboarding', brief:'Campaign brief', plan:'Content plan', review:'Review queue', leads:'Leads', reports:'Reports', log:'Audit log'};
+function route(){
+  view = V.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'clients';
+  document.querySelectorAll('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v===view));
+  document.querySelectorAll('#nav a').forEach(a => { const on = a.getAttribute('href')==='#'+view; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  $('#crumb').textContent = view==='leads' ? vm().g.page : NAMES[view];
+  $('#crumbC').textContent = view==='clients' ? 'Growth OS' : vm().name;
+  rTour();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+seedChat(); render(); route();
+}
+</script>
+</body>
+</html>
